@@ -21,6 +21,7 @@ library follows, and the wire protocol, are in [docs/contract.md](docs/contract.
 | [`dotnet/tmodloader/`](dotnet/tmodloader/README.md) | C# | tModLoader (Terraria) | Steam Workshop |
 | [`java/`](java/README.md) | Java | Fabric and NeoForge (Minecraft), Hytale (beta) | Modrinth, CurseForge |
 | [`lua/`](lua/README.md) | Lua | Steamodded (Balatro), Garry's Mod, Cyber Engine Tweaks (Cyberpunk 2077) | Thunderstore, Steam Workshop, Nexus Mods |
+| [`python/`](python/README.md) | Python | The Sims 4 script mods (`.ts4script`), with its own TLS 1.3 client (the game's Python has no `ssl`) | CurseForge, Nexus Mods |
 | [`native-uploader/`](native-uploader/README.md) | Go + C | SKSE (Skyrim), F4SE (Fallout 4), RED4ext (Cyberpunk 2077) crash reporting | Nexus Mods |
 
 Each folder has its own README (for mod authors and for players), CHANGELOG, and the store
@@ -39,6 +40,7 @@ dotnet/                    C# mod core (core/), BepInEx (bepinex/), MelonLoader 
                            tests/, package/ (store packages), vendor/ (shared client core)
 java/                      Gradle build: core/, fabric/, neoforge/, hytale/
 lua/                       core/rainbow_core.lua copied into steamodded/, gmod/, cet/ by build.sh
+python/                    The Sims 4 library (src/rainbow_analytics), tools/build.py -> .ts4script
 native-uploader/           RainbowCrashReporter (Go) + the SKSE/F4SE/RED4ext plugin (C)
 .github/workflows/         CI and one release workflow per stack
 ```
@@ -54,6 +56,7 @@ and .NET SDK also use; see [dotnet/vendor/README.md](dotnet/vendor/README.md) fo
 | SMAPI, RimWorld, tModLoader | `dotnet/smapi/tests/run.sh`, `dotnet/rimworld/tests/run.sh`, `dotnet/tmodloader/tests/run.sh` | .NET 6 runtime, .NET 8 and 10 SDKs |
 | Java | `java/gradlew -p java :core:test`, then `-p java/fabric build` (and neoforge, hytale) | JDK 25 |
 | Lua | `lua/tests/run.sh` | LuaJIT (and Lua 5.1 if installed) |
+| Python (The Sims 4) | `PYTHON37=... python/tests/run.sh` | Python 3.7 (the game's) and openssl |
 | Native | `cd native-uploader && go test ./... && plugin/test/run.sh /tmp/plugin-test` | Go, MinGW-w64 |
 
 Each stack also has an end-to-end test (`*/tests/e2e.sh`, `dotnet/tmodloader/tests/e2e.sh`) that
@@ -76,6 +79,7 @@ packages, tags the release and attaches the files players install.
 | C# core, BepInEx, MelonLoader | `dotnet/Directory.Build.props` (and the files `dotnet/tests/run.sh` checks) | `mods-dotnet-v*` | `dotnet-publish.yml` | `NUGET_API_KEY`; `THUNDERSTORE_TOKEN` + variable `THUNDERSTORE_TEAM` |
 | SMAPI, RimWorld, tModLoader | the same, plus each mod's manifest | `mods-csharp-v*` | `dotnet-adapters-release.yml` | `STEAM_CONFIG_VDF`, `STEAM_USERNAME`, `RIMWORLD_WORKSHOP_ID` (RimWorld Workshop) |
 | Lua | every place `lua/CHANGELOG.md` lists | `mods-lua-v*` | `lua-release.yml` | `THUNDERSTORE_TOKEN` (Balatro) |
+| Python (The Sims 4) | `python/src/rainbow_analytics/__init__.py` + `game.py` | `mods-python-v*` | `python-release.yml` | none (CurseForge and Nexus uploads are by hand, `python/LISTING.md`) |
 | Native | `native-uploader/internal/report/event.go` + `plugin/rainbow_plugin.c` | `native-uploader-v*` | `native-uploader-release.yml` | none (Nexus uploads are by hand) |
 | Java | `java/VERSION` + `Core.VERSION` | | CI artifact | Modrinth/CurseForge uploads are by hand for now (`java/LISTING.md`) |
 

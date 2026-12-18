@@ -12,6 +12,7 @@ authors and the Rainbow Analytics collector. A new stack follows these rules too
   - C#: `RainbowMod.Register(this, "rbm_...")`, then `rainbow.Event("config:hard_mode", 1)`
   - Java: `RainbowMod.register("modid", "rbm_...")`, then `RainbowMod.of("modid").event("config:hard_mode", 1)`
   - Lua: `local rb = Rainbow.register{ id = "modid", key = "rbm_..." }`, then `rb:event("config:hard_mode", 1)`
+  - Python (The Sims 4): `rb = rainbow_analytics.register("modid", "rbm_...")`, then `rb.event("config:hard_mode", 1)`
 
   Also errors, breadcrumbs, and progression and design events as in the engine SDKs.
 - **Attribution**: an error reaches a mod only if that mod's code is in the stack (assembly,
@@ -32,7 +33,7 @@ authors and the Rainbow Analytics collector. A new stack follows these rules too
   Development data, not the mod's live numbers.
 - `sdk_version` is `rainbow-<stack> X.Y.Z`, with stacks `bepinex`, `melonloader`, `smapi`,
   `rimworld`, `tmodloader`, `fabric`, `neoforge`, `hytale`, `steamodded`, `gmod`, `cet`,
-  `native-uploader`.
+  `native-uploader`, `sims4` (loader `ts4script`, host_game `the-sims-4`).
 - **Tests**: unit tests, an end-to-end run against the real collector, and a CI job. A library is
   never described as tested in a game it hasn't been run in.
 
