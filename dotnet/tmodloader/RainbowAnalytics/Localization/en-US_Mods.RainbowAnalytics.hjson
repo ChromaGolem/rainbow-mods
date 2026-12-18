@@ -1,0 +1,43 @@
+Configs: {
+	RainbowConfig: {
+		DisplayName: Rainbow Analytics
+
+		Headers: {
+			WhatGetsSent: What gets sent to mod authors
+		}
+
+		CrashReports: {
+			Label: Send crash reports
+			Tooltip:
+				'''
+				When a mod that uses Rainbow throws an error, send the error and your enabled mod list to that mod's author.
+				Never your name, Steam account, characters or worlds.
+				'''
+		}
+
+		UsageEvents: {
+			Label: Send usage counts
+			Tooltip: Let mods count simple things, like which of their options are popular. Off means crash reports only.
+		}
+
+		AskBeforeSending: {
+			Label: Ask before sending
+			Tooltip: Nothing is sent until you say yes. On an error you'll get a chat message asking whether to send it (/rainbow yes, /rainbow always or /rainbow no).
+		}
+	}
+}
+
+Commands: {
+	Rainbow: {
+		Usage: /rainbow [on|off|usage on|usage off|ask on|ask off|yes|no|always]
+		Description: Shows or changes what Rainbow Analytics sends to mod authors.
+	}
+}
+
+Status: "[c/FF6EC7:Rainbow Analytics]: crash reports {0}, usage counts {1}, ask before sending {2}. Mods using Rainbow: {3}"
+None: none yet
+On: on
+Off: off
+Saved: "[c/FF6EC7:Rainbow Analytics]: saved."
+Ask: "[c/FF6EC7:Rainbow Analytics]: {0} hit an error. Send the report to its author? Type /rainbow yes, /rainbow always or /rainbow no."
+NothingToAnswer: "[c/FF6EC7:Rainbow Analytics]: no report is waiting for an answer."

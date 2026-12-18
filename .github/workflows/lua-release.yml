@@ -1,0 +1,68 @@
+# Releases the Lua mod libraries (lua). Bump the version everywhere CHANGELOG.md lists
+# (a test checks they agree); merging to main tags mods-lua-v<version> and builds the three store
+# packages. Thunderstore (Balatro) uploads only when the THUNDERSTORE_TOKEN secret exists; the
+# Workshop (Garry's Mod) and Nexus Mods (Cyberpunk) uploads are manual, see listings/LISTINGS.md.
+name: Lua mod libraries release
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ lua/core/rainbow_core.lua ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    env:
+      THUNDERSTORE_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^  _VERSION = "\(.*\)",$/\1/p' lua/core/rainbow_core.lua)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/mods-lua-v${version}" >/dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the packages
+        if: steps.version.outputs.new == 'true'
+        run: |
+          set -euo pipefail
+          v=${{ steps.version.outputs.version }}
+          cd lua
+          ./build.sh
+          mkdir -p "$RUNNER_TEMP/out/thunderstore"
+          cp steamodded/thunderstore/manifest.json steamodded/thunderstore/icon.png steamodded/thunderstore/README.md "$RUNNER_TEMP/out/thunderstore/"
+          cp -r steamodded/RainbowAnalytics "$RUNNER_TEMP/out/thunderstore/RainbowAnalytics"
+          (cd "$RUNNER_TEMP/out/thunderstore" && zip -qr "$RUNNER_TEMP/out/RainbowAnalytics-thunderstore-$v.zip" .)
+          (cd steamodded && zip -qr "$RUNNER_TEMP/out/rainbow-analytics-steamodded-$v.zip" RainbowAnalytics)
+          (cd gmod && zip -qr "$RUNNER_TEMP/out/rainbow-analytics-gmod-$v.zip" rainbow_analytics)
+          mkdir -p "$RUNNER_TEMP/out/cet/bin/x64/plugins/cyber_engine_tweaks/mods"
+          cp -r cet/RainbowAnalytics "$RUNNER_TEMP/out/cet/bin/x64/plugins/cyber_engine_tweaks/mods/"
+          (cd "$RUNNER_TEMP/out/cet" && zip -qr "$RUNNER_TEMP/out/rainbow-analytics-cet-$v.zip" bin)
+
+      - name: Tag and attach the packages to a GitHub release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="mods-lua-v${{ steps.version.outputs.version }}"
+          git tag "$tag"
+          git push origin "$tag"
+          gh release create "$tag" "$RUNNER_TEMP"/out/*.zip --title "Lua mod libraries ${{ steps.version.outputs.version }}" \
+            --notes "Steamodded (Balatro), Garry's Mod and Cyber Engine Tweaks (Cyberpunk 2077). See lua/CHANGELOG.md."
+
+      - name: Publish to Thunderstore
+        # First run: check tcli's flags against its current docs; this step has never run
+        if: steps.version.outputs.new == 'true' && env.THUNDERSTORE_TOKEN != ''
+        run: |
+          dotnet tool install -g tcli
+          tcli publish --file "$RUNNER_TEMP/out/RainbowAnalytics-thunderstore-${{ steps.version.outputs.version }}.zip" \
+            --token "$THUNDERSTORE_TOKEN" --repository https://thunderstore.io --communities balatro --categories libraries

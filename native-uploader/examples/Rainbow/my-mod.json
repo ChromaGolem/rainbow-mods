@@ -1,0 +1,11 @@
+{
+  "rainbow": 1,
+  "id": "frostfall-tweaks",
+  "name": "Frostfall Tweaks",
+  "version": "2.1.0",
+  "key": "rbm_0123456789abcdef0123456789abcdef",
+  "games": ["skyrimse", "skyrimvr"],
+  "dlls": ["FrostfallTweaks.dll"],
+  "plugins": ["Frostfall Tweaks.esp"],
+  "scripts": ["FFT_*"]
+}

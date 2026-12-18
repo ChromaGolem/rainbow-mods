@@ -1,0 +1,8 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <!-- Separate obj/ per RimWorld version, so 1.5, 1.6 and 1.7 builds don't share restore output. -->
+  <PropertyGroup>
+    <RimWorldVersion Condition="'$(RimWorldVersion)' == ''">1.6</RimWorldVersion>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj/$(RimWorldVersion)/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>

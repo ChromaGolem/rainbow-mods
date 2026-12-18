@@ -1,0 +1,9 @@
+{
+  "Group": "gg.rainbowanalytics",
+  "Name": "RainbowAnalytics",
+  "Version": "${version}",
+  "Description": "Crash reports and usage stats for the plugins that use it, sent to their authors. Nothing is sent unless a plugin on this server uses it; turn it off in rainbow-analytics.toml in this plugin's data folder.",
+  "Authors": [{ "Name": "Chroma Golem", "Url": "https://rainbowanalytics.gg" }],
+  "Website": "https://rainbowanalytics.gg/mods/hytale",
+  "Main": "gg.rainbowanalytics.mods.hytale.RainbowAnalyticsPlugin"
+}

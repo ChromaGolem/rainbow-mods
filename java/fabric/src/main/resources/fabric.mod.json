@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "rainbow_analytics",
+  "version": "${version}",
+  "name": "Rainbow Analytics",
+  "description": "Crash reports and usage stats for the mods that use it, sent to their authors. Nothing is sent unless a mod you installed uses it, and you can turn it off in config/rainbow-analytics.toml. Library mod: install it when another mod asks for it.",
+  "authors": ["Chroma Golem"],
+  "contact": {
+    "homepage": "https://rainbowanalytics.gg/mods/minecraft",
+    "sources": "https://github.com/ChromaGolem/rainbow-mods/tree/main/java",
+    "issues": "https://github.com/ChromaGolem/rainbow-mods/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/rainbow_analytics/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "preLaunch": ["gg.rainbowanalytics.mods.fabric.RainbowPreLaunch"],
+    "client": ["gg.rainbowanalytics.mods.fabric.RainbowClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": ">=26.1",
+    "java": ">=25"
+  },
+  "recommends": {
+    "fabric-api": "*"
+  },
+  "custom": {
+    "modmenu": { "badges": ["library"] }
+  }
+}

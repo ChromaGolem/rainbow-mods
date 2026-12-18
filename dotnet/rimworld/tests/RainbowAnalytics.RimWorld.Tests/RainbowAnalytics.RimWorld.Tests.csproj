@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests the RimWorld 1.7 build (.NET 10) where it doesn't need the game: the mod list and file
+       checks. RimWorld itself can't run here. tests/run.sh builds 1.7 first. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <ProjectReference Include="../../../core/RainbowAnalytics.Mods.csproj" />
+    <Reference Include="RainbowAnalytics.RimWorld" HintPath="../../RainbowAnalytics/1.7/Assemblies/RainbowAnalytics.RimWorld.dll" />
+  </ItemGroup>
+</Project>

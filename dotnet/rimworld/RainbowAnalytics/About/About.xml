@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Rainbow Analytics</name>
+  <author>Chroma Golem</author>
+  <packageId>ChromaGolem.RainbowAnalytics</packageId>
+  <modVersion>0.1.0</modVersion>
+  <url>https://rainbowanalytics.gg/mods/rimworld</url>
+  <supportedVersions>
+    <li>1.5</li>
+    <li>1.6</li>
+    <li>1.7</li>
+  </supportedVersions>
+  <description>Crash reports for the mods you use, sent to their authors.
+
+Rainbow Analytics does nothing on its own. Some mods use it to learn when they throw red errors on players' machines: which error, in which RimWorld version, next to which other mods. When one of those mods errors, Rainbow sends that error and your mod list to that mod's author. Errors from mods that don't use Rainbow are never sent.
+
+What is sent: the error text and stack trace (with your user name removed from file paths), your RimWorld version, the list of active mods and their versions, and a random id for this install. Never your name, Steam account, saves or colony.
+
+Turn it off, or switch to asking before each report, in Options > Mod settings > Rainbow Analytics. Open source: https://rainbowanalytics.gg/mods/rimworld
+
+For mod authors: add Rainbow as a dependency and call RainbowMod.Register(this, "rbm_...") in your Mod constructor. Guide: https://rainbowanalytics.gg/guides/rimworld-quick-start</description>
+</ModMetaData>

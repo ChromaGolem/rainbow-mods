@@ -1,0 +1,46 @@
+Fallout 4 v1.10.984
+Buffout 4 v1.31.1
+
+Unhandled exception "EXCEPTION_ACCESS_VIOLATION" at 0x7FF654C1BA80 Fallout4.exe+27BBA80
+
+	[Compatibility]
+		F4EE: true
+	[Fixes]
+		ActorIsHostileToActor: true
+
+SYSTEM SPECS:
+	OS: Microsoft Windows 10 Pro v10.0.19045
+	CPU: GenuineIntel Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz
+	GPU #1: AMD Navi 22 [Radeon RX 6700 XT]
+	PHYSICAL MEMORY: 9.12 GB/15.93 GB
+
+PROBABLE CALL STACK:
+	[ 0] 0x7FF654C1BA80 Fallout4.exe+27BBA80 -> 1016072+0x20
+	[ 1] 0x7FF654C857B7 Fallout4.exe+28257B7 -> 1322955+0x27
+	[ 2] 0x7FFBB5057034 KERNEL32.DLL+0017034
+	[ 3] 0x7FFBB6A62651    ntdll.dll+0052651
+
+REGISTERS:
+	RAX 0x22C4179B1D0      (TESObjectCELL*)
+		File: "Sanctuary Overhaul.esp"
+		Flags: 0x0004000B
+		Form ID: 0x0000DF88
+		Form Type: 63
+
+STACK:
+	[RSP+0  ] 0x22C4179B1D0      (TESObjectCELL*)
+		File: "Sanctuary Overhaul.esp"
+	[RSP+8  ] 0x7FF65255615F     (void* -> Fallout4.exe+00F615F)
+	[RSP+10 ] 0x7FFE00ED8880     (void* -> Buffout4.dll+0088880)
+
+MODULES:
+	Fallout4.exe                                     0x7FF652460000
+
+F4SE PLUGINS:
+	Buffout4.dll v1.31.1
+	SanctuaryScripts.dll v0.4
+
+PLUGINS:
+	[00]     Fallout4.esm
+	[01]     DLCRobot.esm
+	[02]     Sanctuary Overhaul.esp

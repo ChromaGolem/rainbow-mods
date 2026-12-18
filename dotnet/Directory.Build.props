@@ -1,0 +1,28 @@
+<Project>
+  <!-- Shared by every C# project under dotnet/. Bump Version here, in core/RainbowAnalyticsInfo.cs,
+       bepinex/Shared/PluginInfo.cs, melonloader/RainbowAnalyticsPlugin.cs and CHANGELOG.md together
+       (tests/run.sh checks); merging the bump to main publishes (.github/workflows/mods-dotnet-publish.yml). -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Authors>Chroma Golem</Authors>
+    <Company>Chroma Golem</Company>
+    <Product>Rainbow Analytics</Product>
+    <Copyright>Copyright © Chroma Golem</Copyright>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Missing XML docs on the shared Unity core's internals, and its crefs to the Unity API we leave out, aren't worth a warning each -->
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1572;CS0649;CS1574</NoWarn>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <!-- Players' crash logs show our line numbers; the pdb ships beside each dll -->
+    <DebugSymbols>true</DebugSymbols>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <!-- The engine-free client core shared with the Unity package and the .NET SDK, copied into vendor/ (see vendor/README.md) -->
+    <RainbowCoreDir>$(MSBuildThisFileDirectory)vendor/unity-core/</RainbowCoreDir>
+    <RainbowDotnetDir>$(MSBuildThisFileDirectory)vendor/dotnet/</RainbowDotnetDir>
+    <!-- Where tests/run.sh unpacks the loaders' own dlls (compile-only references, never shipped) -->
+    <RainbowLoadersDir Condition="'$(RainbowLoadersDir)' == ''">$(MSBuildThisFileDirectory).loaders/</RainbowLoadersDir>
+  </PropertyGroup>
+</Project>

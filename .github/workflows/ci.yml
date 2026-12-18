@@ -1,0 +1,406 @@
+name: CI
+
+# Every library's unit tests and builds run on every push and pull request. The end-to-end tests
+# send real events and crashes to the Rails collector, which lives in the private repository
+# ChromaGolem/rainbow-analytics: they run here only when the RAINBOW_APP_TOKEN secret (a read-only
+# token for that repository) exists. That repository's own CI also runs them against this
+# repository at the commit it pins (vendor/rainbow-mods/REVISION), so server changes can't break a
+# library unnoticed.
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  dotnet:
+    # The C# mod core + BepInEx 5/6 + MelonLoader: built with warnings as errors, the core's unit
+    # tests (real Harmony), each adapter bound against the loaders' real dlls (BepInEx 5.4.21 and
+    # 5.4.23, 6.0.0-pre.2, MelonLoader 0.6.1 and 0.7.1), package checks, then a stand-in game process
+    # sending two mods' events and errors through the collector.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y unzip zip
+
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build, unit tests, loader binding and packages
+        run: dotnet/tests/run.sh
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/tests/e2e.sh
+
+  smapi_rimworld_tmodloader:
+    # The Stardew Valley (SMAPI), RimWorld and Terraria (tModLoader) library mods on the C# mod core.
+    # SMAPI: built against SMAPI's release files, the log patch tested on real SMAPI + its Harmony on
+    # .NET 6. RimWorld: built for 1.5, 1.6 (.NET 4.7.2) and 1.7 (.NET 10) against Krafs.Rimworld.Ref.
+    # Neither game can run in CI. tModLoader: built by real tModLoader, then a real tModLoader server
+    # loads it with two test mods and they send to the collector.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y unzip
+
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+            10.0.x
+
+      - name: Cache SMAPI and tModLoader downloads
+        uses: actions/cache@v4
+        with:
+          path: dotnet/.cache
+          key: mod-loaders-smapi-4.5.2-tml-v2026.11.2.1
+
+      - name: SMAPI (Stardew Valley)
+        run: dotnet/smapi/tests/run.sh
+
+      - name: RimWorld
+        run: dotnet/rimworld/tests/run.sh
+
+      - name: tModLoader (Terraria), built by real tModLoader
+        if: env.APP_TOKEN == ''
+        run: dotnet/tmodloader/tests/run.sh
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: tModLoader (Terraria), built by real tModLoader, then end-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/tmodloader/tests/e2e.sh
+
+  lua:
+    # The Lua mod libraries (Steamodded, Garry's Mod, Cyber Engine Tweaks): the core under LuaJIT and
+    # Lua 5.1, each adapter against a fake of its loader's API, versions in step, then each adapter
+    # with real HTTP through the collector. None of this runs inside the games themselves.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y luajit lua5.1
+
+      - uses: actions/checkout@v7
+
+      - name: Unit tests
+        run: lua/tests/run.sh
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" lua/tests/e2e.sh
+
+  java:
+    # The Java mod core: unit tests and an end-to-end run against the collector, then the Fabric
+    # (Minecraft 26.4) and NeoForge (26.1.2) library mods built against the real game with Loom and
+    # ModDevGradle, and the Hytale plugin against stubs of the server API.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - name: Core unit tests
+        run: java/gradlew -p java :core:test
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" GRADLE="$GITHUB_WORKSPACE/java/gradlew" java/tests/e2e.sh
+
+      - name: Build the Fabric mod
+        run: java/gradlew -p java/fabric build
+
+      - name: Build the NeoForge mod
+        run: java/gradlew -p java/neoforge build
+
+      - name: Build the Hytale plugin
+        run: java/gradlew -p java/hytale build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainbow-analytics-java-mods
+          path: |
+            java/fabric/build/libs/*.jar
+            java/neoforge/build/libs/*.jar
+            java/hytale/build/libs/*.jar
+
+  native_crash_reporter:
+    # The Rainbow Analytics mod for Skyrim / Fallout 4 / Cyberpunk 2077: unit tests, the reporter and
+    # the SKSE / F4SE / RED4ext plugins built for Windows, the three mod zips, then real crashes for
+    # all three games through the collector.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y gcc-mingw-w64-x86-64 zip
+
+      - uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: native-uploader/go.mod
+          cache-dependency-path: native-uploader/go.sum
+
+      - name: Build the plugins, the plugin test harness and the mod zips
+        working-directory: native-uploader
+        run: |
+          plugin/test/run.sh "$RUNNER_TEMP/plugin-test"
+          ./package.sh "$RUNNER_TEMP/mods"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-plugin-test
+          path: ${{ runner.temp }}/plugin-test
+
+      - name: Vet, unit tests and the Windows build
+        working-directory: native-uploader
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+          GOOS=windows go vet ./...
+          go test ./...
+          GOOS=windows GOARCH=amd64 go build -trimpath -o RainbowCrashReporter.exe ./cmd/RainbowCrashReporter
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" native-uploader/tests/e2e.sh
+
+  native_crash_reporter_windows:
+    # On Windows: the unit tests (file name case, drive letters, registry and process code), and each
+    # plugin DLL loaded the way SKSE, F4SE and RED4ext load it, starting the reporter beside it
+    needs: native_crash_reporter
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: native-uploader
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: native-uploader/go.mod
+          cache-dependency-path: native-uploader/go.sum
+
+      - name: Tests
+        run: go test ./...
+
+      - name: The reporter starts and finds nothing on a clean runner
+        run: |
+          go build -o RainbowCrashReporter.exe ./cmd/RainbowCrashReporter
+          ./RainbowCrashReporter.exe version
+          ./RainbowCrashReporter.exe check
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-plugin-test
+          path: ${{ runner.temp }}/plugin-test
+
+      - name: Load each plugin like its loader does
+        shell: pwsh
+        run: |
+          $t = "${{ runner.temp }}/plugin-test"
+          foreach ($l in "skse", "f4se", "red4ext") {
+            & "$t/harness.exe" $l "$t/$l/RainbowAnalytics.dll"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }

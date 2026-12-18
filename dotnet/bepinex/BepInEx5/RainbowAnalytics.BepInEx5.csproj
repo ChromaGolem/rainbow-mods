@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Rainbow Analytics plugin for BepInEx 5 (Unity Mono games: Lethal Company, R.E.P.O., Risk of Rain 2,
+       Valheim, PEAK...). Ships as RainbowAnalytics.BepInEx.dll + RainbowAnalytics.Mods.dll in
+       BepInEx/plugins/RainbowAnalytics. BepInEx and Unity are compile-only references: the game's own are used. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>RainbowAnalytics.BepInEx</AssemblyName>
+    <RootNamespace>RainbowAnalytics.Mods.BepInEx</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(RainbowAskDefault)' == 'true'">$(DefineConstants);RAINBOW_ASK_DEFAULT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../Shared/*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="../../unity-shared/*.cs" Link="Unity\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/RainbowAnalytics.Mods.csproj" />
+    <Reference Include="BepInEx" HintPath="$(RainbowLoadersDir)bepinex5/BepInEx.dll" Private="false" />
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" PrivateAssets="all" ExcludeAssets="runtime" IncludeAssets="compile" />
+  </ItemGroup>
+</Project>

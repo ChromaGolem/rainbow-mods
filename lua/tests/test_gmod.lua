@@ -1,0 +1,177 @@
+-- The Garry's Mod adapter against a fake of the GMod Lua API it uses (HTTP, file, hook,
+-- concommand, engine, vgui). This checks our side of each call; it is not a run inside GMod.
+local t = require("lib")
+local Core = require("rainbow_core")
+local test, eq, ok, contains = t.test, t.eq, t.ok, t.contains
+local fake = require("fake_gmod")
+local boot = fake.boot
+
+local function errors_of(events)
+  local out = {}
+  for _, e in ipairs(events) do if e.category == "error" then out[#out + 1] = e end end
+  return out
+end
+
+local function on_error(env, ...) env.run_hook("OnLuaError", ...) end
+
+test("loads in the server realm, registers in RainbowReady, and waits for the first tick to send", function()
+  local env = boot("server", {})
+  local Rainbow = env.Rainbow
+  eq(Rainbow.REALM, "server")
+  ok(env.cs >= 2, "sends its files to clients")
+  eq(env.net_strings, 1)
+  local rb
+  env.G.hook.Add("RainbowReady", "myaddon", function(R) rb = R.Register({ id = "myaddon", key = t.KEY_A, version = "1.4.0", workshop_id = 1111 }) end)
+  env.run_hook("Initialize")
+  ok(rb, "RainbowReady ran with the library")
+  eq(rb.workshop_id, "1111")
+  ok(rb:Event("tool:used", 1), "GLua-style names work")
+  eq(#env.requests, 0)
+  env.think(0)
+  env.think(11)
+  local events = env.sent()
+  eq(#events, 2)
+  local e = events[1]
+  eq(e.category, "user")
+  eq(e.sdk_version, "rainbow-gmod 0.1.0")
+  eq(e.loader, "gmod")
+  eq(e.host_game, "garrys-mod")
+  eq(e.host_game_version, "2026.11.20")
+  eq(e.device, "dedicated server")
+  eq(e.environment, nil, "the Workshop copy is the real thing")
+  eq(env.requests[1].method, "POST")
+  eq(env.requests[1].type, "application/json")
+  local ids = {}
+  for _, m in ipairs(e.mods) do ids[m.id] = m.version end
+  eq(ids["1111"], "1765000000")
+  eq(ids["gamemode:terrortown"], "0")
+  eq(ids["3333"], nil)
+  eq(ids["myaddon"], "1.4.0")
+  eq(events[2].event_id, "tool:used")
+end)
+
+test("server OnLuaError: an error Garry's Mod pins on the addon's Workshop item goes to it", function()
+  local env = boot("server", {})
+  env.Rainbow.Register({ id = "myaddon", key = t.KEY_A, workshop_id = "1111" })
+  env.think(0); env.think(11); env.answer()
+  on_error(env, "lua/entities/sent_thing/init.lua:40: attempt to call a nil value", "server",
+    { { File = "lua/entities/sent_thing/init.lua", Line = 40, Function = "Think" } }, "My Addon", "1111")
+  env.think(11)
+  local errs = errors_of(env.sent())
+  eq(#errs, 1)
+  local e = errs[1]
+  contains(e.message, "attempt to call a nil value")
+  contains(e.message, "Think - lua/entities/sent_thing/init.lua:40")
+  eq(e.custom_fields.realm, "server")
+  eq(e.custom_fields.gamemode, "terrortown")
+  eq(e.custom_fields.map, "ttt_minecraft_b5")
+  eq(e.custom_fields.players, 3)
+end)
+
+test("attribution by path, and other addons' errors go nowhere", function()
+  local env = boot("server", {})
+  env.Rainbow.Register({ id = "myaddon", key = t.KEY_A })
+  env.think(0); env.think(11); env.answer()
+  on_error(env, "lua/otheraddon/sv.lua:3: bad", "server", { { File = "lua/otheraddon/sv.lua", Line = 3, Function = "x" } }, "Other Addon", "2222")
+  on_error(env, "lua/otheraddon/sv.lua:9: worse", "server",
+    { { File = "lua/otheraddon/sv.lua", Line = 9, Function = "x" }, { File = "lua/myaddon/hooks.lua", Line = 12, Function = "callback" } }, "Other Addon", "2222")
+  env.think(11)
+  local errs = errors_of(env.sent())
+  eq(#errs, 1)
+  contains(errs[1].message, "worse")
+end)
+
+test("client errors travel to the server over net and are reported from there; clients never use HTTP", function()
+  local data = {}
+  local server = boot("server", data)
+  server.Rainbow.Register({ id = "myaddon", key = t.KEY_A })
+  local client = boot("client", {}, { network = { server = server } })
+  client.Rainbow.Register({ id = "myaddon", key = t.KEY_A })
+  client.think(0); client.think(30)
+  server.think(0); server.think(11); server.answer()
+  for i = 1, 30 do
+    on_error(client, "lua/myaddon/cl_hud.lua:21: attempt to call field 'DrawRope' (a nil value) #" .. i, "client",
+      { { File = "lua/myaddon/cl_hud.lua", Line = 21, Function = "HUDPaint" } }, nil, nil)
+  end
+  on_error(client, "lua/myaddon/cl_hud.lua:21: repeat", "client", { { File = "lua/myaddon/cl_hud.lua", Line = 21, Function = "HUDPaint" } })
+  on_error(client, "lua/myaddon/cl_hud.lua:21: repeat", "client", { { File = "lua/myaddon/cl_hud.lua", Line = 21, Function = "HUDPaint" } })
+  on_error(client, "lua/otheraddon/cl.lua:1: not ours", "client", { { File = "lua/otheraddon/cl.lua", Line = 1, Function = "x" } })
+  eq(client.net_sent, 20, "a client forwards at most 20 distinct errors a map")
+  eq(#client.requests, 0)
+  server.think(11)
+  local errs = errors_of(server.sent())
+  eq(#errs, 10, "the server takes 10 a minute from one player")
+  eq(errs[1].custom_fields.realm, "client")
+  contains(errs[1].message, "HUDPaint - lua/myaddon/cl_hud.lua:21")
+end)
+
+test("a local copy (Workshop item not mounted) is development data", function()
+  local env = boot("server", {}, { addons = {} })
+  env.Rainbow.Register({ id = "myaddon", key = t.KEY_A, workshop_id = "1111" })
+  env.think(0); env.think(11)
+  eq(env.sent()[1].environment, "development")
+end)
+
+test("rainbow_enabled 0 stops everything; rainbow_usage 0 keeps errors only", function()
+  local env = boot("server", {})
+  local rb = env.Rainbow.Register({ id = "myaddon", key = t.KEY_A })
+  env.think(0); env.think(11); env.answer()
+  env.set_convar("rainbow_usage", "0")
+  rb:Event("dropped", 1)
+  on_error(env, "lua/myaddon/a.lua:1: kept", "server", { { File = "lua/myaddon/a.lua", Line = 1, Function = "f" } })
+  env.think(11)
+  local events = env.sent()
+  eq(#events, 1)
+  eq(events[1].category, "error")
+  env.answer()
+  env.set_convar("rainbow_enabled", "0")
+  contains(env.printed[#env.printed], "error reports off")
+  on_error(env, "lua/myaddon/a.lua:2: dropped", "server", { { File = "lua/myaddon/a.lua", Line = 2, Function = "f" } })
+  env.think(11)
+  eq(#env.requests, 0)
+  -- the choice is remembered on the next start (archived convar)
+  local env2 = boot("server", env.data, { convars = { rainbow_enabled = "0" } })
+  env2.Rainbow.Register({ id = "myaddon", key = t.KEY_A })
+  env2.think(0); env2.think(11)
+  eq(#env2.requests, 0)
+end)
+
+test("the server owner gets one console notice", function()
+  local env = boot("server", {})
+  env.Rainbow.Register({ id = "myaddon", key = t.KEY_A, name = "My Addon" })
+  env.run_hook("InitPostEntity")
+  contains(table.concat(env.printed, "\n"), "rainbow_enabled 0")
+  eq(env.Rainbow.hub:needs_notice(), false)
+end)
+
+test("ask mode: the convar starts at 0 and nothing is sent until the owner sets it to 1", function()
+  local env = boot("server", { ["rainbow/settings.json"] = '{"mode":"ask"}' })
+  env.Rainbow.Register({ id = "myaddon", key = t.KEY_A, name = "My Addon" })
+  eq(env.convars.rainbow_enabled, "0")
+  env.run_hook("InitPostEntity")
+  contains(table.concat(env.printed, "\n"), "rainbow_enabled 1")
+  on_error(env, "lua/myaddon/a.lua:1: held", "server", { { File = "lua/myaddon/a.lua", Line = 1, Function = "f" } })
+  env.think(0); env.think(11)
+  eq(#env.requests, 0)
+  env.set_convar("rainbow_enabled", "1")
+  env.think(11)
+  local events = env.sent()
+  eq(#errors_of(events), 1)
+end)
+
+test("including init.lua again returns the same library", function()
+  local env = boot("server", {})
+  local again = env.G.include("rainbow/init.lua")
+  eq(again, env.Rainbow)
+end)
+
+test("shutdown ends the session", function()
+  local env = boot("server", {})
+  env.Rainbow.Register({ id = "myaddon", key = t.KEY_A })
+  env.think(0); env.think(11); env.answer()
+  env.run_hook("ShutDown")
+  local events = env.sent()
+  eq(events[#events].category, "session_end")
+end)
+
+t.finish("gmod")

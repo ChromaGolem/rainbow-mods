@@ -1,0 +1,10 @@
+{
+  "Name": "Rainbow Analytics",
+  "Author": "Chroma Golem",
+  "Version": "0.1.0",
+  "Description": "Crash reports for the Stardew mods you use, sent to their authors only if you agree. Does nothing on its own.",
+  "UniqueID": "ChromaGolem.RainbowAnalytics",
+  "EntryDll": "RainbowAnalytics.Smapi.dll",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": []
+}

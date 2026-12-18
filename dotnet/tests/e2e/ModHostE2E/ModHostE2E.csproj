@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A stand-in game process for the mod core's end-to-end test: a loader host, two mods (this assembly,
+       which Harmony-patches the "game", and FakeModB), real errors, sending to bin/rails server. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Optimize>false</Optimize>
+    <Version>3.2.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.3.3" />
+    <ProjectReference Include="../../../core/RainbowAnalytics.Mods.csproj" />
+    <ProjectReference Include="../../FakeGame/FakeGame.csproj" />
+    <ProjectReference Include="../../FakeModB/FakeModB.csproj" />
+  </ItemGroup>
+</Project>

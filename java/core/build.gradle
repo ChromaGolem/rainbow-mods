@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+}
+
+group = 'gg.rainbowanalytics'
+version = file('../VERSION').text.trim()
+
+java {
+    // Minecraft 1.20.1+ runs on Java 17 and later, Hytale on 21+: the core's bytecode stays 17 for all of them.
+    // Any JDK 17+ builds it (options.release below), so no toolchain is pinned.
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:all', '-Xlint:-serial']
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+sourceSets {
+    e2e {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+        resources.srcDir 'src/test/resources'
+    }
+}
+
+// tests/e2e.sh: the core against the real Rails collector
+tasks.register('e2e', JavaExec) {
+    classpath = sourceSets.e2e.runtimeClasspath
+    mainClass = 'gg.rainbowanalytics.mods.E2E'
+    args = [project.findProperty('e2eMode') ?: 'full']
+}
+
+test {
+    useJUnitPlatform()
+    testLogging { events 'failed'; exceptionFormat 'full' }
+}
+
+jar {
+    manifest { attributes('Implementation-Title': 'Rainbow Analytics mod core', 'Implementation-Version': project.version) }
+}

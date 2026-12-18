@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A small RimWorld mod using Rainbow the way the guide shows. In your mod, reference
+       RainbowAnalytics.Mods.dll from the Rainbow Analytics mod folder with Private=false (it ships
+       with Rainbow, never with your mod). -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <OutputPath>../1.6/Assemblies/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4871" ExcludeAssets="runtime" />
+    <ProjectReference Include="../../../../core/RainbowAnalytics.Mods.csproj" Private="false" />
+  </ItemGroup>
+</Project>

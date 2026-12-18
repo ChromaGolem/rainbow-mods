@@ -1,0 +1,24 @@
+{
+  // Config menu (Generic Mod Config Menu) and console text. Translators: copy this file to
+  // i18n/<locale>.json (de.json, es.json, zh.json...) and translate the values.
+  "config.title": "What gets sent",
+  "config.intro": "Rainbow Analytics sends crash reports (and, if a mod asks, simple usage counts) to the authors of mods that use it. It never sends your name, Steam account or save files.",
+  "config.crash-reports.name": "Crash reports",
+  "config.crash-reports.tooltip": "When a mod that uses Rainbow throws an error, send the error and the list of loaded mods to that mod's author.",
+  "config.usage-events.name": "Usage counts",
+  "config.usage-events.tooltip": "Let mods count simple things, like which options are popular. Off means only crash reports.",
+  "config.ask.name": "Ask before sending",
+  "config.ask.tooltip": "Nothing is sent until you answer yes. On a crash you'll be asked whether to send that report.",
+
+  "ask.question": "{{mod}} hit an error. Send the report to its author? It holds the error, your game and SMAPI versions, and your mod list. No save data, no name.",
+  "ask.yes": "Send it",
+  "ask.always": "Always send for Rainbow mods",
+  "ask.no": "Don't send",
+
+  "command.help": "Shows or changes what Rainbow Analytics sends.\n\nUsage: rainbow\n  Shows what is on and which mods use Rainbow.\nUsage: rainbow crashes on|off\nUsage: rainbow usage on|off\nUsage: rainbow ask on|off",
+  "command.status": "Crash reports: {{crashes}}. Usage counts: {{usage}}. Ask before sending: {{ask}}.\nMods using Rainbow: {{mods}}",
+  "command.saved": "Saved. {{setting}} is now {{value}}.",
+  "command.none": "none yet",
+  "on": "on",
+  "off": "off"
+}

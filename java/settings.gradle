@@ -1,0 +1,4 @@
+// The shared core builds on its own: plain Java, no Minecraft or Hytale needed.
+// Each loader adapter (fabric/, neoforge/, hytale/) is its own Gradle build that compiles these sources in.
+rootProject.name = 'rainbow-analytics-mods-core'
+include 'core'

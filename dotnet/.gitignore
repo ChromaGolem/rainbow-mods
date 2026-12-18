@@ -1,0 +1,10 @@
+bin/
+obj/
+TestResults/
+/.loaders/
+/.cache/
+/package/out/
+# Adapter build output (smapi, rimworld, tmodloader)
+rimworld/RainbowAnalytics/1.*/Assemblies/
+rimworld/example/BetterBeds/1.*/Assemblies/
+tmodloader/RainbowAnalytics/lib/

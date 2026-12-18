@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RainbowAnalytics_SettingsIntro>Some mods use Rainbow Analytics to learn when they throw errors on players' machines. When one of them does, Rainbow sends the error, your RimWorld version and your mod list to that mod's author. Never your name, Steam account, saves or colony.</RainbowAnalytics_SettingsIntro>
+  <RainbowAnalytics_CrashReports>Send crash reports</RainbowAnalytics_CrashReports>
+  <RainbowAnalytics_CrashReportsTip>When a mod that uses Rainbow throws an error, send the error and your mod list to its author.</RainbowAnalytics_CrashReportsTip>
+  <RainbowAnalytics_UsageEvents>Send usage counts</RainbowAnalytics_UsageEvents>
+  <RainbowAnalytics_UsageEventsTip>Let mods count simple things, like which of their options are popular. Off means crash reports only.</RainbowAnalytics_UsageEventsTip>
+  <RainbowAnalytics_Ask>Ask before sending</RainbowAnalytics_Ask>
+  <RainbowAnalytics_AskTip>Nothing is sent until you say yes. On an error you'll be asked whether to send that report.</RainbowAnalytics_AskTip>
+  <RainbowAnalytics_UsedBy>Mods using Rainbow: {0}</RainbowAnalytics_UsedBy>
+  <RainbowAnalytics_UsedByNone>No active mod uses Rainbow yet, so nothing is sent.</RainbowAnalytics_UsedByNone>
+  <RainbowAnalytics_AskText>{0} threw an error. Send the report to its author?
+
+It holds the error, your RimWorld version and your mod list. No name, no saves.</RainbowAnalytics_AskText>
+  <RainbowAnalytics_AskTitle>Send error report?</RainbowAnalytics_AskTitle>
+  <RainbowAnalytics_AskYes>Send it</RainbowAnalytics_AskYes>
+  <RainbowAnalytics_AskAlways>Always send</RainbowAnalytics_AskAlways>
+  <RainbowAnalytics_AskNo>Don't send</RainbowAnalytics_AskNo>
+</LanguageData>

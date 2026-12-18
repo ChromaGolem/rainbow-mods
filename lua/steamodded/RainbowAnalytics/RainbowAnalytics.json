@@ -1,0 +1,14 @@
+{
+  "id": "RainbowAnalytics",
+  "name": "Rainbow Analytics",
+  "display_name": "Rainbow",
+  "author": ["Chroma Golem"],
+  "description": "Crash reports for mod authors. Sends nothing on its own: only mods that depend on it report their own crashes to their own authors. Switch it off in this mod's Config tab.",
+  "prefix": "rainbow",
+  "main_file": "main.lua",
+  "priority": -100000,
+  "badge_colour": "8B5CF6",
+  "badge_text_colour": "FFFFFF",
+  "version": "0.1.0",
+  "dependencies": ["Steamodded (>=1.0.0~BETA-0827c)"]
+}

@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/ChromaGolem/rainbow-mods/issues"
+
+[[mods]]
+modId = "rainbow_analytics"
+version = "${version}"
+displayName = "Rainbow Analytics"
+displayURL = "https://rainbowanalytics.gg/mods/minecraft"
+logoFile = "rainbow_analytics.png"
+authors = "Chroma Golem"
+description = '''
+Crash reports and usage stats for the mods that use it, sent to their authors.
+Nothing is sent unless a mod you installed uses it, and you can turn it off in config/rainbow-analytics.toml.
+Library mod: install it when another mod asks for it.
+'''
+
+[[dependencies.rainbow_analytics]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neo_version_range},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.rainbow_analytics]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version_range},)"
+ordering = "NONE"
+side = "BOTH"

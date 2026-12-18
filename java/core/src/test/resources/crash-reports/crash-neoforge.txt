@@ -1,0 +1,22 @@
+---- Minecraft Crash Report ----
+// Oops.
+
+Time: 2026-12-18 11:00:00
+Description: Rendering overlay
+
+java.lang.IllegalStateException: Texture not loaded
+	at TRANSFORMER/examplemod@2.0.0/com.example.neo.client.HudLayer.render(HudLayer.java:77) ~[examplemod-neoforge-2.0.0.jar%23212!/:?]
+	at TRANSFORMER/minecraft@26.1.2/net.minecraft.client.gui.Gui.extractRenderState(Gui.java:200) ~[neoforge-26.1.2.15-beta.jar%23205!/:?]
+
+
+A detailed walkthrough of the error, its code path and all known details is as follows:
+---------------------------------------------------------------------------------------
+
+-- Head --
+Thread: Render thread
+
+-- System Details --
+Details:
+	Minecraft Version: 26.1.2
+	Mod List: 
+		examplemod-neoforge-2.0.0.jar |Example Mod |examplemod |2.0.0 |Manifest: NOSIGNATURE

@@ -1,0 +1,53 @@
+// The Rainbow Analytics library mod for NeoForge. The shared core (../core) is compiled into this jar.
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version "${moddevgradle_version}"
+}
+
+version = "${file('../VERSION').text.trim()}+neoforge"
+group = 'gg.rainbowanalytics'
+base { archivesName = 'rainbow-analytics' }
+
+sourceSets.main.java.srcDir '../core/src/main/java'
+
+repositories { mavenLocal() }
+
+neoForge {
+    version = project.neo_version
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods {
+        rainbow_analytics { sourceSet(sourceSets.main) }
+    }
+}
+
+processResources {
+    def props = [version: project.version, neo_version_range: neo_version_range, minecraft_version_range: minecraft_version_range]
+    inputs.properties props
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+java {
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    from(rootProject.file('../LICENSE.md')) { rename { 'LICENSE_rainbow_analytics.md' } }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = 'rainbow-analytics-neoforge'
+            from components.java
+        }
+    }
+}

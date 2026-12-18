@@ -1,0 +1,22 @@
+[h1]Rainbow Analytics[/h1]
+Crash reports for the mods you play with, sent to their authors.
+
+Rainbow Analytics does nothing on its own. Some mods use it to learn when they throw errors on players' machines. When one of those mods errors, Rainbow sends that error and your enabled mod list to that mod's author. Errors from mods that don't use Rainbow are never sent.
+
+[h2]What is sent[/h2]
+[list]
+[*]The error and its stack trace, with your user name removed from file paths
+[*]Your Terraria and tModLoader versions
+[*]Your enabled mods and their versions
+[*]A random id for this install
+[/list]
+Never your name, Steam account, characters or worlds.
+
+[h2]Turning it off[/h2]
+Settings > Mod Configuration > Rainbow Analytics, or type [b]/rainbow off[/b] in chat. You can also have it ask before each report.
+
+[h2]For mod authors[/h2]
+Add [b]weakReferences = RainbowAnalytics[/b] to build.txt and register in Load():
+[code]if (ModLoader.TryGetMod("RainbowAnalytics", out Mod rainbow))
+    rainbow.Call("Register", this, "rbm_your_mod_key");[/code]
+Guide: https://rainbowanalytics.gg/guides/tmodloader-quick-start

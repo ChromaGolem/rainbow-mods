@@ -1,0 +1,7 @@
+build/
+.gradle/
+run/
+*/build/
+*/.gradle/
+*/run/
+hytale/stubs/build/
