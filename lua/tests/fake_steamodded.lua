@@ -36,7 +36,7 @@ local function boot(options)
   _G.sendErrorMessage = function(msg, logger) env.logs[#env.logs + 1] = "ERROR " .. tostring(logger) .. " " .. tostring(msg) end
   _G.sendInfoMessage = function(msg, logger) env.logs[#env.logs + 1] = "INFO " .. tostring(logger) .. " " .. tostring(msg) end
   _G.Rainbow = nil
-  local rainbow_meta = { id = "RainbowAnalytics", name = "Rainbow Analytics", version = "0.1.0", path = MOD_DIR, can_load = true, config = { mode = options.mode or "notice", server = options.server } }
+  local rainbow_meta = { id = "RainbowAnalytics", name = "Rainbow Analytics", version = "0.2.0", path = MOD_DIR, can_load = true, config = { mode = options.mode or "notice", server = options.server } }
   _G.SMODS = {
     Mods = {
       Steamodded = { id = "Steamodded", version = "1.0.0~BETA-1503a", can_load = true },

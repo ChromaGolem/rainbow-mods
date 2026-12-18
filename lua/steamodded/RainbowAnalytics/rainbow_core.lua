@@ -2,7 +2,8 @@
 rainbow_core.lua: the shared core of Rainbow Analytics' Lua mod libraries.
 
 This file is the same in every Lua loader package (Steamodded for Balatro, Garry's Mod, Cyber
-Engine Tweaks for Cyberpunk 2077). Each package wraps it with a small adapter that knows the
+Engine Tweaks for Cyberpunk 2077, Script Extender for Baldur's Gate 3, UE4SS for Hogwarts Legacy).
+It runs on LuaJIT, Lua 5.1 and Lua 5.4. Each package wraps it with a small adapter that knows the
 loader: how to make HTTP requests, where to keep files, how errors reach Lua, and how to ask the
 player. Mod authors never load this file themselves; they depend on the Rainbow library mod and
 call Rainbow.register{ id = "my_mod", key = "rbm_..." }.
@@ -18,13 +19,13 @@ What it does, for every mod that registered on this install:
   - user names, Steam ids and home folders scrubbed out of messages and stack traces
 
 Source: lua in https://github.com/ChromaGolem/rainbow-mods
-Version: 0.1.0
+Version: 0.2.0
 
 MIT License, Copyright (c) 2026 Chroma Golem Inc. Full text at the end of this file.
 ]]
 
 local Core = {
-  _VERSION = "0.1.0",
+  _VERSION = "0.2.0",
   _DESCRIPTION = "Shared core of the Rainbow Analytics Lua mod libraries",
   _LICENSE = "MIT",
 }
@@ -36,9 +37,45 @@ local floor, abs, huge = math.floor, math.abs, math.huge
 local concat, insert, remove = table.concat, table.insert, table.remove
 local byte, char, format, sub = string.byte, string.char, string.format, string.sub
 
-local has_bit, bit = pcall(require, "bit")
+-- Script Extender (Baldur's Gate 3) maps require to its own file loader, which logs an error
+-- for a missing file, so only ask for "bit" elsewhere
+local has_bit, bit = false, nil
+if type(rawget(_G, "Ext")) ~= "table" then has_bit, bit = pcall(require, "bit") end
 if not has_bit or type(bit) ~= "table" then bit = rawget(_G, "bit") end
 if type(bit) ~= "table" or not bit.ror then bit = nil end
+-- Lua 5.3+ (Script Extender, UE4SS) has no bit library but has integer operators. They're
+-- loaded from a string so Lua 5.1 never has to parse them.
+if not bit and type(_VERSION) == "string" and _VERSION >= "Lua 5.3" and type(load) == "function" then
+  local ok, made = pcall(function()
+    return load([[
+      local floor = math.floor
+      local function tobit(x)
+        x = floor(x) & 0xffffffff
+        if x >= 0x80000000 then x = x - 0x100000000 end
+        return x
+      end
+      local function fold(op, ...)
+        local r = select(1, ...)
+        for i = 2, select("#", ...) do r = op(r, (select(i, ...))) end
+        return tobit(r)
+      end
+      return {
+        tobit = tobit,
+        band = function(...) return fold(function(a, b) return floor(a) & floor(b) end, ...) end,
+        bor = function(...) return fold(function(a, b) return floor(a) | floor(b) end, ...) end,
+        bxor = function(...) return fold(function(a, b) return floor(a) ~ floor(b) end, ...) end,
+        bnot = function(a) return tobit(~floor(a)) end,
+        rshift = function(a, n) return tobit((floor(a) & 0xffffffff) >> n) end,
+        ror = function(a, n)
+          a = floor(a) & 0xffffffff
+          return tobit(((a >> n) | (a << (32 - n))) & 0xffffffff)
+        end,
+      }
+    ]])()
+  end)
+  if ok and type(made) == "table" then bit = made end
+end
+local unpack = table.unpack or unpack
 
 -- ─── Small helpers ─────────────────────────────────────────
 
@@ -448,6 +485,9 @@ Core.Hub, Core.Mod = Hub, Mod
 --   host_game_version(), loader_version() -> strings, optional
 --   development(mod) -> bool, optional; sha256_hex(s) optional; random(a, b) optional
 --   install_id(new_uuid) -> string, optional: an id the loader keeps itself
+--   entropy() -> string, optional: clocks for ids where Lua has no os library
+--   sessions = false, optional: this hub sends no session start/end (Script Extender's server
+--     context, which runs beside a client context that already sends them)
 --   mode: "notice" or "ask"
 function Core.new_hub(host)
   local self = setmetatable({}, Hub)
@@ -484,7 +524,15 @@ function Hub:_random_bytes()
     return out
   end
   uuid_counter = uuid_counter + 1
-  local seed = table.concat({ tostring(os.time()), tostring(os.clock()), tostring({}), tostring(self), tostring(uuid_counter),
+  -- Script Extender has no os library: the adapter's entropy() stands in for the clocks
+  local os_lib = rawget(_G, "os")
+  local clocks = ""
+  if self.host.entropy then
+    local ok, e = pcall(self.host.entropy)
+    if ok then clocks = tostring(e) end
+  end
+  if type(os_lib) == "table" then clocks = clocks .. "|" .. tostring(os_lib.time()) .. "|" .. tostring(os_lib.clock()) end
+  local seed = table.concat({ clocks, tostring(self:now()), tostring({}), tostring(self), tostring(uuid_counter),
     tostring(collectgarbage and collectgarbage("count") or 0) }, "|")
   local hex = Core.sha256_hex(seed, self.host.sha256_hex)
   local out = {}
@@ -591,8 +639,8 @@ function Hub:start()
   end
   if type(self.state.held) ~= "table" then self.state.held = {} end
   self:_load_queue()
-  self:_recover_unfinished_session()
   self:refresh_mods()
+  self:_recover_unfinished_session()
   self.session_num = (tonumber(self.state.session_num) or 0) + 1
   self.state.session_num = self.session_num
   self.session_id = self:new_uuid()
@@ -610,14 +658,26 @@ function Hub:_recover_unfinished_session()
   self.state.open_session = nil
   if type(open) ~= "table" or type(open.keys) ~= "table" then return end
   if not self:_crashes_allowed() then return end
-  for key, build in pairs(open.keys) do
+  local function str(fn)
+    if not fn then return nil end
+    local ok, v = pcall(fn)
+    if ok and v ~= nil and tostring(v) ~= "" then return truncate(tostring(v), 64) end
+    return nil
+  end
+  for key, mod in pairs(open.keys) do
     if type(key) == "string" and key:match(MOD_KEY_PATTERN) then
+      -- Older state kept only the mod's version here
+      local build = type(mod) == "table" and mod.build or mod
       local e = {
         v = 2, category = "session_end", event_uuid = self:new_uuid(), user_id = self.state.install_id,
         client_ts = floor(tonumber(open.last) or self:now()), session_id = tostring(open.id or ""),
         session_num = tonumber(open.num) or 0, sdk_version = self.host.sdk_version,
         build = type(build) == "string" and build or "0",
         length = math.max(0, floor((tonumber(open.last) or 0) - (tonumber(open.start) or 0))),
+        loader = self.host.loader, host_game = self.host.host_game, modpack_hash = self.modpack_hash,
+        host_game_version = str(self.host.host_game_version), loader_version = str(self.host.loader_version),
+        mod_id = type(mod) == "table" and type(mod.id) == "string" and mod.id or nil,
+        environment = type(mod) == "table" and mod.dev and "development" or nil,
       }
       self:_push(key, json.encode(e))
     end
@@ -821,8 +881,14 @@ function Hub:get(id) return self.mods[id] end
 
 function Hub:_start_mod_session(m, force)
   if not m or (m._session_started and not force) or not self.session_active then return end
+  if self.host.sessions == false then return end
   if self.state.open_session then
-    self.state.open_session.keys[m.key] = m.version
+    local dev = m.development
+    if dev == nil and self.host.development then
+      local ok, v = pcall(self.host.development, m)
+      dev = ok and v
+    end
+    self.state.open_session.keys[m.key] = { build = m.version, id = m.id, dev = dev and true or nil }
   end
   local e = m:_new_event("user", nil, true)
   if e then
@@ -956,6 +1022,15 @@ function Hub:flush(final)
   end
 end
 
+-- Forget the backoff and send on the next flush (the player just allowed sending)
+function Hub:retry_now()
+  for _, key in ipairs(self:_queue_keys()) do
+    local q = self.queues[key]
+    q.next_try, q.failures = 0, 0
+  end
+  self._since_flush = FLUSH_INTERVAL
+end
+
 function Hub:_send(key, q)
   local n = math.min(MAX_BATCH, #q.events)
   local batch = {}
@@ -1060,6 +1135,7 @@ end
 function Mod:_new_event(category, fields, crash_class, keep_typed)
   local hub = self.hub
   if not self.valid_key then return nil end
+  if hub.host.sessions == false and (category == "user" or category == "session_end") then return nil end
   if crash_class then
     if not hub:_crashes_allowed() and not (category == "error" and hub:needs_answer()) then return nil end
   elseif not (self.usage and hub:_usage_allowed()) then
@@ -1228,11 +1304,12 @@ function Mod:guard(fn)
   return function(...)
     local args, n = { ... }, select("#", ...)
     local traceback
-    local results = { xpcall(function() return fn(unpack(args, 1, n)) end, function(err)
+    local function pack(...) return { n = select("#", ...), ... } end
+    local results = pack(xpcall(function() return fn(unpack(args, 1, n)) end, function(err)
       traceback = current_traceback(2)
       return err
-    end) }
-    if results[1] then return unpack(results, 2, table.maxn(results)) end
+    end))
+    if results[1] then return unpack(results, 2, results.n) end
     local err = results[2]
     pcall(function()
       mod.hub:report_error(tostring(err), traceback, { mod = mod })
@@ -1246,6 +1323,100 @@ function Mod:pcall(fn, ...)
   local ok, result = pcall(self:guard(fn), ...)
   if ok then return true, result end
   return false, result
+end
+
+-- ─── File relay ────────────────────────────────────────────
+-- For Lua that can't make web requests itself (Script Extender in Baldur's Gate 3, UE4SS in
+-- Hogwarts Legacy). The adapter's post() writes one request file per channel; Rainbow's small
+-- native helper (sdk/mods/lua/relay) sends it and writes the answer beside it. One request per
+-- channel at a time; the rest wait here. Both files are plain text:
+--
+--   <channel>.request              <channel>.response
+--   RAINBOW-RELAY 1                RAINBOW-RELAY 1
+--   id: 17                         id: 17
+--   key: rbm_...                   status: 200
+--   length: 1234                   retry-after: 30
+--   (blank line)                   (blank line)
+--   [json batch]                   [server reply]
+--
+-- The helper only ever sends to the Rainbow server in its own settings, at /v2/<key>/events,
+-- so a mod can't use it to reach anywhere else. No answer within `timeout` seconds (the helper
+-- isn't installed, or the player hasn't seen the notice yet) counts as offline: the core keeps
+-- the events and tries again later.
+--   relay = Core.file_relay{ read = fn(name), write = fn(name, text), now = fn, channel = "x",
+--                            timeout = 30 }
+--   relay.post(url, body, done)  -- a host.post for Core.new_hub
+--   relay:poll()                 -- call often (every tick is fine): reads the answer
+
+local RELAY_MAGIC = "RAINBOW-RELAY 1"
+
+function Core.parse_relay(text)
+  if type(text) ~= "string" or sub(text, 1, #RELAY_MAGIC) ~= RELAY_MAGIC then return nil end
+  local head_end, body_start = text:find("\r?\n\r?\n")
+  local head = head_end and sub(text, 1, head_end - 1) or text
+  local fields = {}
+  for line in head:gmatch("[^\r\n]+") do
+    local k, v = line:match("^([%w%-_]+):%s*(.-)%s*$")
+    if k then fields[k:lower()] = v end
+  end
+  fields.body = body_start and sub(text, body_start + 1) or ""
+  return fields
+end
+
+function Core.file_relay(opts)
+  local relay = { queue = {}, current = nil, seq = 0, channel = tostring(opts.channel or "rainbow"):gsub("[^%w%-_]", "_") }
+  local timeout = opts.timeout or 30
+  local request_name = relay.channel .. ".request"
+  local response_name = relay.channel .. ".response"
+  -- Ids must never repeat across game launches, or the helper would take a new request for one it
+  -- already answered. opts.token (or relay.token, set later) should be random: hub:new_uuid().
+  local base = tostring(floor(tonumber(opts.now()) or 0))
+  relay.token = opts.token
+
+  local function send_next()
+    if relay.current or #relay.queue == 0 then return end
+    local r = remove(relay.queue, 1)
+    relay.seq = relay.seq + 1
+    r.id = (relay.token and (tostring(relay.token):gsub("[^%w]", ""):sub(1, 16) .. "-") or "") .. base .. "-" .. relay.seq
+    r.sent_at = opts.now()
+    local text = RELAY_MAGIC .. "\nid: " .. r.id .. "\nkey: " .. r.key .. "\nlength: " .. #r.body .. "\n\n" .. r.body
+    local ok, err = pcall(opts.write, request_name, text)
+    if not ok then return r.done(0, tostring(err), {}) end
+    relay.current = r
+  end
+
+  function relay.post(url, body, done)
+    local key = tostring(url):match("/v2/(rbm_%x+)/events$")
+    if not key then return done(0, "the relay only sends events for mod keys", {}) end
+    relay.queue[#relay.queue + 1] = { key = key, body = body, done = done }
+    send_next()
+  end
+
+  function relay:poll()
+    local r = relay.current
+    if not r then return send_next() end
+    local ok, text = pcall(opts.read, response_name)
+    local answer = ok and Core.parse_relay(text) or nil
+    if answer and answer.id == r.id then
+      relay.current = nil
+      local headers = {}
+      if answer["retry-after"] then headers["Retry-After"] = answer["retry-after"] end
+      relay.answered_at = opts.now()
+      r.done(tonumber(answer.status) or 0, answer.body, headers)
+      return send_next()
+    end
+    if opts.now() - r.sent_at >= timeout then
+      relay.current = nil
+      relay.timed_out = (relay.timed_out or 0) + 1
+      r.done(0, "no answer from Rainbow's helper", {})
+      return send_next()
+    end
+  end
+
+  -- True once the helper has answered anything this session
+  function relay:working() return relay.answered_at ~= nil end
+
+  return relay
 end
 
 return Core

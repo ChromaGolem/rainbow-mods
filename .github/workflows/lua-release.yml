@@ -1,6 +1,7 @@
 # Releases the Lua mod libraries (lua). Bump the version everywhere CHANGELOG.md lists
-# (a test checks they agree); merging to main tags mods-lua-v<version> and builds the three store
-# packages. Thunderstore (Balatro) uploads only when the THUNDERSTORE_TOKEN secret exists; the
+# (a test checks they agree); merging to main tags mods-lua-v<version> and builds the store
+# packages, including the native relay helper for Baldur's Gate 3 and Hogwarts Legacy (built with
+# MinGW here) and the BG3 .pak (built with LSLib's Divine on Windows, in the bg3-pak job). Thunderstore (Balatro) uploads only when the THUNDERSTORE_TOKEN secret exists; the
 # Workshop (Garry's Mod) and Nexus Mods (Cyberpunk) uploads are manual, see listings/LISTINGS.md.
 name: Lua mod libraries release
 
@@ -15,6 +16,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
     env:
       THUNDERSTORE_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
     steps:
@@ -47,6 +51,17 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out/cet/bin/x64/plugins/cyber_engine_tweaks/mods"
           cp -r cet/RainbowAnalytics "$RUNNER_TEMP/out/cet/bin/x64/plugins/cyber_engine_tweaks/mods/"
           (cd "$RUNNER_TEMP/out/cet" && zip -qr "$RUNNER_TEMP/out/rainbow-analytics-cet-$v.zip" bin)
+          # The native relay helper (Baldur's Gate 3 NativeMods dll, Hogwarts Legacy UE4SS C++ mod)
+          sudo apt-get update && sudo apt-get install --no-install-recommends -y gcc-mingw-w64-x86-64
+          relay/build.sh
+          mkdir -p "$RUNNER_TEMP/out/ue4ss"
+          cp -r ue4ss/Mods "$RUNNER_TEMP/out/ue4ss/Mods"
+          mkdir -p "$RUNNER_TEMP/out/ue4ss/Mods/RainbowAnalytics/dlls"
+          cp relay/out/ue4ss/main.dll "$RUNNER_TEMP/out/ue4ss/Mods/RainbowAnalytics/dlls/main.dll"
+          (cd "$RUNNER_TEMP/out/ue4ss" && zip -qr "$RUNNER_TEMP/out/RainbowAnalytics-ue4ss-$v.zip" Mods)
+          mkdir -p "$RUNNER_TEMP/out/bg3native/bin/NativeMods"
+          cp relay/out/bg3/RainbowAnalytics.dll bg3/NativeMods/RainbowAnalytics.ini "$RUNNER_TEMP/out/bg3native/bin/NativeMods/"
+          (cd "$RUNNER_TEMP/out/bg3native" && zip -qr "$RUNNER_TEMP/out/RainbowAnalytics-bg3-nativemods-$v.zip" bin)
 
       - name: Tag and attach the packages to a GitHub release
         if: steps.version.outputs.new == 'true'
@@ -57,7 +72,7 @@ jobs:
           git tag "$tag"
           git push origin "$tag"
           gh release create "$tag" "$RUNNER_TEMP"/out/*.zip --title "Lua mod libraries ${{ steps.version.outputs.version }}" \
-            --notes "Steamodded (Balatro), Garry's Mod and Cyber Engine Tweaks (Cyberpunk 2077). See lua/CHANGELOG.md."
+            --notes "Steamodded (Balatro), Garry's Mod, Cyber Engine Tweaks (Cyberpunk 2077), Script Extender (Baldur's Gate 3) and UE4SS (Hogwarts Legacy). See lua/CHANGELOG.md."
 
       - name: Publish to Thunderstore
         # First run: check tcli's flags against its current docs; this step has never run
@@ -66,3 +81,29 @@ jobs:
           dotnet tool install -g tcli
           tcli publish --file "$RUNNER_TEMP/out/RainbowAnalytics-thunderstore-${{ steps.version.outputs.version }}.zip" \
             --token "$THUNDERSTORE_TOKEN" --repository https://thunderstore.io --communities balatro --categories libraries
+
+  bg3-pak:
+    # Script Extender mods ship as a .pak. LSLib's Divine (Norbyte/lslib) packs the folder; it only
+    # runs on Windows. First run: check Divine's flags against its current release; this job has
+    # never run.
+    needs: release
+    if: needs.release.outputs.new == 'true'
+    runs-on: windows-2025
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pack RainbowAnalytics.pak and attach it to the release
+        shell: pwsh
+        run: |
+          $v = "${{ needs.release.outputs.version }}"
+          gh release download --repo Norbyte/lslib --pattern "ExportTool-*.zip" --dir "$env:RUNNER_TEMP\lslib"
+          Expand-Archive (Get-ChildItem "$env:RUNNER_TEMP\lslib\*.zip")[0] -DestinationPath "$env:RUNNER_TEMP\lslib\x"
+          $divine = (Get-ChildItem "$env:RUNNER_TEMP\lslib\x" -Recurse -Filter Divine.exe)[0].FullName
+          $out = "$env:RUNNER_TEMP\bg3"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          & $divine --game bg3 --action create-package --source "lua\bg3\RainbowAnalytics" --destination "$out\RainbowAnalytics.pak"
+          if ($LASTEXITCODE -ne 0) { throw "Divine failed" }
+          Copy-Item lua\bg3\info.json $out
+          Compress-Archive -Path "$out\RainbowAnalytics.pak", "$out\info.json" -DestinationPath "$env:RUNNER_TEMP\RainbowAnalytics-bg3-$v.zip"
+          gh release upload "mods-lua-v$v" "$env:RUNNER_TEMP\RainbowAnalytics-bg3-$v.zip"

@@ -6,4 +6,6 @@ cd "$(dirname "$0")"
 cp core/rainbow_core.lua steamodded/RainbowAnalytics/rainbow_core.lua
 cp core/rainbow_core.lua gmod/rainbow_analytics/lua/rainbow/core.lua
 cp core/rainbow_core.lua cet/RainbowAnalytics/rainbow_core.lua
-echo "core copied into steamodded, gmod and cet"
+cp core/rainbow_core.lua bg3/RainbowAnalytics/Mods/RainbowAnalytics/ScriptExtender/Lua/rainbow_core.lua
+cp core/rainbow_core.lua ue4ss/Mods/shared/RainbowAnalytics/rainbow_core.lua
+echo "core copied into steamodded, gmod, cet, bg3 and ue4ss"

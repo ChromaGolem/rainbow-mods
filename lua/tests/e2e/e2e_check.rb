@@ -15,11 +15,11 @@ expect.(error.message.include?("stack traceback"), "error without a stack: #{err
 expect.(error.message.include?("<user>") || !error.message.match?(%r{/home/[a-z]}), "user name not scrubbed")
 expect.(by["session_end"]&.any?, "no session end")
 expect.(events.all? { |e| e.game_id == game.id }, "events went to Development data")
-loaders = { "steamodded" => "steamodded", "gmod" => "gmod", "cet" => "cet" }
+loaders = { "steamodded" => "steamodded", "gmod" => "gmod", "cet" => "cet", "bg3" => "bg3se", "ue4ss" => "ue4ss" }
 expect.(events.all? { |e| e.loader == loaders.fetch(stack) }, "loader column: #{events.map(&:loader).uniq}")
 expect.(events.all? { |e| e.host_game_version.present? }, "host_game_version missing")
 expect.(events.all? { |e| e.modpack_hash.present? }, "modpack_hash missing")
-expect.(events.all? { |e| e.sdk_version == "rainbow-#{stack} 0.1.0" }, "sdk_version: #{events.map(&:sdk_version).uniq}")
+expect.(events.all? { |e| e.sdk_version == "rainbow-#{stack} 0.2.0" }, "sdk_version: #{events.map(&:sdk_version).uniq}")
 expect.(events.all? { |e| e.properties["mod_id"].present? && e.properties["host_game"] == game.host_game }, "mod_id/host_game properties: #{error.properties.slice('mod_id', 'host_game')}")
 pack = game.modpacks.find_by(modpack_hash: events.first.modpack_hash)
 expect.(pack && pack.mods_count >= 2, "modpack row missing")

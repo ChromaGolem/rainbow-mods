@@ -24,7 +24,7 @@ test("loads, sends nothing until a mod registers, and fills id, name and version
   eq(#events, 1)
   local e = events[1]
   eq(e.category, "user")
-  eq(e.sdk_version, "rainbow-steamodded 0.1.0")
+  eq(e.sdk_version, "rainbow-steamodded 0.2.0")
   eq(e.loader, "steamodded")
   eq(e.loader_version, "1.0.0~BETA-1503a")
   eq(e.host_game_version, "1.0.1o-FULL")

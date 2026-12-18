@@ -25,7 +25,7 @@ Guide: https://rainbowanalytics.gg/guides/cet-quick-start
 Source: lua/cet in https://github.com/ChromaGolem/rainbow-mods (MIT)
 ]]
 
-local VERSION = "0.1.0"
+local VERSION = "0.2.0"
 local Core = require("rainbow_core")
 
 local Rainbow = { VERSION = VERSION, Core = Core }
