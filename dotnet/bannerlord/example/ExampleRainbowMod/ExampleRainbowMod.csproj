@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- An example module using Rainbow Analytics. Mods compile against RainbowAnalytics.Mods.dll (NuGet
+       RainbowAnalytics.Mods, or the copy in Modules/RainbowAnalytics/bin/Win64_Shipping_Client) and never
+       ship it: Private=false / ExcludeAssets=runtime. tests/run.sh builds it and checks that. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <OutputPath>bin/Win64_Shipping_Client/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="1.2.12.77991" PrivateAssets="all" ExcludeAssets="runtime" IncludeAssets="compile" />
+    <ProjectReference Include="../../../core/RainbowAnalytics.Mods.csproj" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests the KSP plugin where it doesn't need the game: settings, reading GameData, log sources and the
+       plugin's files. KSP can't run here. tests/run.sh builds the plugin first. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="4.2.2" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+    <ProjectReference Include="../../../core/RainbowAnalytics.Mods.csproj" />
+    <Reference Include="RainbowAnalytics.KSP" HintPath="../../GameData/RainbowAnalytics/Plugins/RainbowAnalytics.KSP.dll" />
+  </ItemGroup>
+</Project>

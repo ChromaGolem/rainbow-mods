@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The "Rainbow Analytics" Bannerlord module's assembly. Builds against BUTR's Bannerlord reference
+       assemblies (the game's public API as metadata only, so no game install is needed) for the oldest
+       game version we support; tests/run.sh checks it binds against every newer one:
+         dotnet build -c Release
+       writes ../RainbowAnalytics/bin/Win64_Shipping_Client/. The Xbox / Game Pass build of the game loads
+       the same netstandard2.0 dlls from bin/Gaming.Desktop.x64_Shipping_Client/ (tests/run.sh copies them).
+       Harmony is used by reflection, so there's no compile reference to it. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>RainbowAnalytics.Bannerlord</AssemblyName>
+    <RootNamespace>RainbowAnalytics.Bannerlord</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <OutputPath>../RainbowAnalytics/bin/Win64_Shipping_Client/</OutputPath>
+    <BannerlordRef Condition="'$(BannerlordRef)' == ''">1.2.12.77991</BannerlordRef>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="$(BannerlordRef)" PrivateAssets="all" ExcludeAssets="runtime" IncludeAssets="compile" />
+    <ProjectReference Include="../../core/RainbowAnalytics.Mods.csproj" />
+    <Compile Remove="obj/**" />
+    <InternalsVisibleTo Include="RainbowAnalytics.Bannerlord.Tests" />
+    <InternalsVisibleTo Include="BannerlordE2E" />
+  </ItemGroup>
+</Project>

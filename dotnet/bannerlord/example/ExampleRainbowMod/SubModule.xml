@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An example module that uses Rainbow Analytics: the dependency entries every module adds. -->
+<Module>
+  <Id value="ExampleRainbowMod" />
+  <Name value="Example Rainbow Mod" />
+  <Version value="v1.0.0" />
+  <DefaultModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <ModuleType value="Community" />
+  <DependedModules>
+    <DependedModule Id="Native" />
+    <DependedModule Id="SandBoxCore" />
+    <DependedModule Id="Sandbox" />
+    <DependedModule Id="RainbowAnalytics" DependentVersion="v0.1.0" />
+  </DependedModules>
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="RainbowAnalytics" order="LoadBeforeThis" version="v0.1.0" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="Example Rainbow Mod" />
+      <DLLName value="ExampleRainbowMod.dll" />
+      <SubModuleClassType value="ExampleRainbowMod.SubModule" />
+      <Tags />
+    </SubModule>
+  </SubModules>
+</Module>

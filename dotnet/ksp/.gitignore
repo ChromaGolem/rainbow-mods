@@ -1,0 +1,5 @@
+# Built by tests/run.sh (or dotnet build Source)
+GameData/RainbowAnalytics/Plugins/
+# Written at runtime: settings, install id, unsent reports
+GameData/RainbowAnalytics/PluginData/
+example/BetterBurnLog/GameData/BetterBurnLog/Plugins/

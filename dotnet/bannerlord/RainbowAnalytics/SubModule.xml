@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rainbow Analytics for Mount & Blade II: Bannerlord. Modules that use it list it under DependedModules
+     (and DependedModuleMetadatas, order LoadBeforeThis); on its own it sends nothing.
+     Version is kept in step with dotnet/Directory.Build.props (tests check). -->
+<Module>
+  <Id value="RainbowAnalytics" />
+  <Name value="Rainbow Analytics" />
+  <Version value="v0.1.0" />
+  <DefaultModule value="false" />
+  <ModuleCategory value="Singleplayer" />
+  <ModuleType value="Community" />
+  <Url value="https://rainbowanalytics.gg/mods/bannerlord" />
+  <DependedModules>
+    <DependedModule Id="Bannerlord.Harmony" Optional="true" />
+  </DependedModules>
+  <!-- BUTR's launcher and BLSE read these to sort the load order -->
+  <DependedModuleMetadatas>
+    <DependedModuleMetadata id="Bannerlord.Harmony" order="LoadBeforeThis" optional="true" />
+    <DependedModuleMetadata id="Native" order="LoadBeforeThis" />
+  </DependedModuleMetadatas>
+  <SubModules>
+    <SubModule>
+      <Name value="Rainbow Analytics" />
+      <DLLName value="RainbowAnalytics.Bannerlord.dll" />
+      <SubModuleClassType value="RainbowAnalytics.Bannerlord.RainbowSubModule" />
+      <Tags />
+    </SubModule>
+  </SubModules>
+</Module>
