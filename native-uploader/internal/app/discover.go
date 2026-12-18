@@ -12,10 +12,16 @@ import (
 // mods' registration files are.
 type Install struct {
 	Game        Game
-	Dir         string   // the game folder ("" when only its crash folder was found)
-	CrashDirs   []string // folders that receive crash logs or crash report folders
-	PapyrusLog  string   // Skyrim/Fallout 4 script log, used for breadcrumbs when the player turned it on
-	RainbowDirs []string // game folder's Rainbow folder plus each Mod Organizer 2 mod's
+	Dir         string     // the game folder ("" when only its crash folder was found)
+	CrashDirs   []CrashDir // folders that receive crash logs or crash report folders
+	PapyrusLog  string     // Skyrim/Fallout 4/Starfield script log, used for breadcrumbs when the player turned it on
+	RainbowDirs []string   // game folder's Rainbow folder plus each Mod Organizer 2 mod's
+}
+
+// CrashDir is one folder to look in for crashes.
+type CrashDir struct {
+	Path string
+	CrashSource
 }
 
 // Platform is what the operating system tells us about folders.
@@ -65,22 +71,26 @@ func Discover(p Platform, o Overrides) []Install {
 			}
 		}
 
-		switch g.Loader {
-		case "red4ext":
-			if p.LocalAppData != "" {
-				if q := filepath.Join(p.LocalAppData, "REDEngine", "ReportQueue"); dirExists(q) || in.Dir != "" {
-					in.CrashDirs = append(in.CrashDirs, q)
+		// Crash folders outside the game folder count as found only when they exist; the game
+		// folder's are filled in once the game folder is known (below)
+		for _, folder := range g.MyGames {
+			base := filepath.Join(p.Documents, "My Games", folder)
+			if p.Documents == "" || !dirExists(base) {
+				continue
+			}
+			for _, c := range g.Crash {
+				if c.Base == "mygames" {
+					in.CrashDirs = append(in.CrashDirs, CrashDir{filepath.Join(base, filepath.FromSlash(c.Dir)), c})
 				}
 			}
-		default:
-			for _, folder := range g.MyGames {
-				base := filepath.Join(p.Documents, "My Games", folder)
-				if p.Documents == "" || !dirExists(base) {
-					continue
-				}
-				in.CrashDirs = append(in.CrashDirs, filepath.Join(base, g.CrashSubdir))
-				if in.PapyrusLog == "" {
-					in.PapyrusLog = filepath.Join(base, "Logs", "Script", "Papyrus.0.log")
+			if g.Papyrus && in.PapyrusLog == "" {
+				in.PapyrusLog = filepath.Join(base, "Logs", "Script", "Papyrus.0.log")
+			}
+		}
+		for _, c := range g.Crash {
+			if c.Base == "localappdata" && p.LocalAppData != "" {
+				if d := filepath.Join(p.LocalAppData, filepath.FromSlash(c.Dir)); dirExists(d) || in.Dir != "" {
+					in.CrashDirs = append(in.CrashDirs, CrashDir{d, c})
 				}
 			}
 		}
@@ -96,6 +106,13 @@ func Discover(p Platform, o Overrides) []Install {
 				if in.Dir == "" && inst.gamePath != "" && dirExists(inst.gamePath) {
 					in.Dir = inst.gamePath
 					in.RainbowDirs = append([]string{filepath.Join(in.Dir, filepath.FromSlash(g.RainbowDir))}, in.RainbowDirs...)
+				}
+			}
+		}
+		if in.Dir != "" {
+			for _, c := range g.Crash {
+				if c.Base == "game" {
+					in.CrashDirs = append(in.CrashDirs, CrashDir{filepath.Join(in.Dir, filepath.FromSlash(c.Dir)), c})
 				}
 			}
 		}
@@ -167,17 +184,10 @@ func (i mo2Instance) matches(g Game, gameDir string) bool {
 		return strings.EqualFold(filepath.Clean(gameDir), filepath.Clean(i.gamePath))
 	}
 	name := strings.ToLower(i.gameName)
-	switch g.Key {
-	case "skyrimse":
-		return name == "skyrim special edition"
-	case "skyrimvr":
-		return name == "skyrim vr"
-	case "fallout4":
-		return name == "fallout 4"
-	case "fallout4vr":
-		return name == "fallout 4 vr"
-	case "cyberpunk2077":
-		return strings.HasPrefix(name, "cyberpunk 2077")
+	for _, n := range g.MO2Names {
+		if name == n || g.Key == "cyberpunk2077" && strings.HasPrefix(name, n) {
+			return true
+		}
 	}
 	return false
 }

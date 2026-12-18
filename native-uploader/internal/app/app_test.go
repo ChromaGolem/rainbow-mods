@@ -95,11 +95,11 @@ func TestDiscover(t *testing.T) {
 	if !strings.HasSuffix(got["skyrimse"].PapyrusLog, filepath.Join("Skyrim Special Edition", "Logs", "Script", "Papyrus.0.log")) {
 		t.Errorf("papyrus %s", got["skyrimse"].PapyrusLog)
 	}
-	if got["fallout4"].Dir != fallout || !strings.HasSuffix(got["fallout4"].CrashDirs[0], filepath.Join("Fallout4", "F4SE")) {
+	if got["fallout4"].Dir != fallout || !strings.HasSuffix(got["fallout4"].CrashDirs[0].Path, filepath.Join("Fallout4", "F4SE")) {
 		t.Errorf("fallout %+v", got["fallout4"])
 	}
 	cp := got["cyberpunk2077"]
-	if !strings.HasSuffix(cp.Dir, "Cyberpunk 2077") || !strings.HasSuffix(cp.CrashDirs[0], filepath.Join("REDEngine", "ReportQueue")) {
+	if !strings.HasSuffix(cp.Dir, "Cyberpunk 2077") || !strings.HasSuffix(cp.CrashDirs[0].Path, filepath.Join("REDEngine", "ReportQueue")) {
 		t.Errorf("cyberpunk %+v", cp)
 	}
 

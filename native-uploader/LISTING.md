@@ -1,14 +1,23 @@
-# Listing text (Nexus Mods: Skyrim Special Edition, Fallout 4, Cyberpunk 2077)
+# Listing text (Nexus Mods: one page per game)
 
-Upload `RainbowAnalytics-Skyrim-<v>.zip`, `RainbowAnalytics-Fallout4-<v>.zip` and
-`RainbowAnalytics-Cyberpunk-<v>.zip` (from the release workflow) to each game's page.
+Upload each zip from the release workflow to its game's Nexus site:
+
+| Nexus site | Zip | Requirements to list | Category (closest match) |
+| --- | --- | --- | --- |
+| Skyrim Special Edition | `RainbowAnalytics-Skyrim-<v>.zip` | SKSE64, Crash Logger SSE AE VR | Utilities |
+| Skyrim (LE) | `RainbowAnalytics-SkyrimLE-<v>.zip` | SKSE, Crash Log | Utilities |
+| Fallout 4 | `RainbowAnalytics-Fallout4-<v>.zip` | F4SE, Buffout 4 (or Buffout 4 NG) | Utilities |
+| Starfield | `RainbowAnalytics-Starfield-<v>.zip` | SFSE, Trainwreck | Utilities |
+| Fallout New Vegas | `RainbowAnalytics-FalloutNV-<v>.zip` | xNVSE, Yvile's Crash Logger | Utilities |
+| Fallout 3 | `RainbowAnalytics-Fallout3-<v>.zip` | FOSE, FO3 Crash Logger | Utilities |
+| Oblivion | `RainbowAnalytics-Oblivion-<v>.zip` | xOBSE, Crash Logger Improved | Utilities |
+| Oblivion Remastered | `RainbowAnalytics-OblivionRemastered-<v>.zip` | OBSE64 | Utilities |
+| Cyberpunk 2077 | `RainbowAnalytics-Cyberpunk-<v>.zip` | RED4ext | Modders Resources |
+
+Use the same text on every page, with the game's script extender and crash logger named in the
+description's "Nothing runs inside the game" line.
 
 **Name:** Rainbow Analytics
-
-**Category:** Utilities (Skyrim: "Utilities"; Fallout 4: "Utilities"; Cyberpunk: "Modders Resources")
-
-**Requirements:** Skyrim: SKSE64, Crash Logger SSE AE VR. Fallout 4: F4SE, Buffout 4 (or Buffout 4 NG).
-Cyberpunk 2077: RED4ext.
 
 **Summary:** Crash reports for mod authors. When a mod that uses Rainbow is part of a crash, its author
 finds out what crashed and where, so it gets fixed. Open source; one INI line turns it off.
@@ -36,6 +45,7 @@ see your crashes grouped by version and by the other mods they happen with at ra
 Free for one mod.
 
 **Before publishing:** Nexus prohibits files that send data unless they're crucial or approved
-by staff. Email Nexus staff (support@nexusmods.com) before the first upload: what it sends (the list
+by staff. Email Nexus staff (support@nexusmods.com) before the first upload, naming every game in
+the table above (one request can cover all nine pages): what it sends (the list
 above), that it sends nothing unless a registered mod was part of a crash, the one-time notice and INI
 switch, and a link to the source. Upload only after they agree.

@@ -3,11 +3,13 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -70,8 +72,8 @@ func (r *Reporter) Scan(ctx context.Context) error {
 		if r.Only != "" && in.Game.Key != r.Only {
 			continue
 		}
-		for _, file := range r.crashFiles(in) {
-			r.handle(ctx, in, file)
+		for _, cf := range r.crashFiles(in) {
+			r.handle(ctx, in, cf)
 			if err := r.State.Save(); err != nil {
 				return err
 			}
@@ -80,55 +82,58 @@ func (r *Reporter) Scan(ctx context.Context) error {
 	return r.State.Save()
 }
 
+// crashFile is one crash log or report folder found in a crash folder.
+type crashFile struct {
+	path string
+	key  string // its entry in State.Handled
+	mod  time.Time
+}
+
 // crashFiles lists crash logs or report folders not yet handled, oldest first.
-func (r *Reporter) crashFiles(in Install) []string {
-	type entry struct {
-		path string
-		mod  time.Time
-	}
-	var found []entry
+func (r *Reporter) crashFiles(in Install) []crashFile {
+	var found []crashFile
 	now := r.Now()
 	for _, dir := range in.CrashDirs {
-		items, err := os.ReadDir(dir)
+		items, err := os.ReadDir(dir.Path)
 		if err != nil {
 			continue
 		}
 		for _, item := range items {
 			name := item.Name()
-			ok := false
-			if in.Game.Loader == "red4ext" {
-				ok = item.IsDir() && crash.IsREDReportFolder(name)
-			} else {
-				lower := strings.ToLower(name)
-				ok = !item.IsDir() && strings.HasPrefix(lower, "crash-") && strings.HasSuffix(lower, ".log")
-			}
-			if !ok {
+			if item.IsDir() != dir.Folders {
 				continue
 			}
-			full := filepath.Join(dir, name)
-			if _, done := r.State.Handled[handledKey(in, full)]; done {
+			if ok, _ := filepath.Match(strings.ToLower(dir.Pattern), strings.ToLower(name)); !ok {
+				continue
+			}
+			if !dir.Folders && !strings.HasSuffix(strings.ToLower(name), ".log") && !strings.HasSuffix(strings.ToLower(name), ".txt") {
 				continue
 			}
 			info, err := item.Info()
 			if err != nil {
 				continue
 			}
+			full := filepath.Join(dir.Path, name)
+			key := handledKey(in, full)
+			if dir.Fixed() {
+				// Rewritten every launch: each version of it is a different session
+				key += "@" + strconv.FormatInt(info.ModTime().Unix(), 10)
+			}
+			if _, done := r.State.Handled[key]; done {
+				continue
+			}
 			if now.Sub(info.ModTime()) < settleTime {
 				continue
 			}
 			if r.MaxAge > 0 && now.Sub(info.ModTime()) > r.MaxAge {
-				r.State.Handled[handledKey(in, full)] = now.Unix()
+				r.State.Handled[key] = now.Unix()
 				continue
 			}
-			found = append(found, entry{full, info.ModTime()})
+			found = append(found, crashFile{full, key, info.ModTime()})
 		}
 	}
 	sort.Slice(found, func(i, j int) bool { return found[i].mod.Before(found[j].mod) })
-	var out []string
-	for _, e := range found {
-		out = append(out, e.path)
-	}
-	return out
+	return found
 }
 
 func handledKey(in Install, path string) string {
@@ -142,6 +147,10 @@ func (r *Reporter) Prepare(in Install, file string) (*Pending, error) {
 	if err != nil {
 		return nil, err
 	}
+	return r.prepare(in, rep), nil
+}
+
+func (r *Reporter) prepare(in Install, rep *crash.Report) *Pending {
 	if rep.Game != in.Game.Key {
 		// The log names the game it came from; trust it over the folder
 		if g, ok := GameByKey(rep.Game); ok {
@@ -151,55 +160,51 @@ func (r *Reporter) Prepare(in Install, file string) (*Pending, error) {
 	regs, _ := mods.Load(in.RainbowDirs)
 	attributions := mods.Attribute(rep, regs)
 	if len(attributions) == 0 {
-		return nil, nil
+		return nil
 	}
 	p := &Pending{Install: in, Report: rep, Mods: attributions}
 	ctx := report.Context{InstallID: r.State.InstallID(in.Game.Key, in.Dir), HostGame: in.Game.Slug, Development: r.State.Development || r.INI.development()}
 	for _, a := range attributions {
 		p.Events = append(p.Events, report.Build(rep, a, ctx, r.Now()))
 	}
-	return p, nil
+	return p
 }
 
 // ReadCrash parses a crash file and adds log breadcrumbs from the same session.
 func ReadCrash(in Install, file string) (*crash.Report, error) {
-	var rep *crash.Report
-	if in.Game.Loader == "red4ext" {
-		r, err := crash.ParseREDReport(file)
-		if err != nil {
-			return nil, err
-		}
-		rep = r
+	rep, err := crash.Parse(in.Game.Format, in.Game.Key, file)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case in.Game.Format == crash.FormatREDengine:
 		rep.ReadCyberpunkLogs(in.Dir)
-	} else {
-		raw, err := os.ReadFile(file)
-		if err != nil {
-			return nil, err
-		}
-		r, err := crash.ParseCrashLog(file, raw)
-		if err != nil {
-			return nil, err
-		}
-		rep = r
-		if rep.Time.IsZero() {
-			if info, err := os.Stat(file); err == nil {
-				rep.Time = info.ModTime()
-			}
-		}
-		if in.PapyrusLog != "" {
-			rep.ReadPapyrusLog(in.PapyrusLog)
-		}
+	case in.PapyrusLog != "":
+		rep.ReadPapyrusLog(in.PapyrusLog)
 	}
 	return rep, nil
 }
 
-func (r *Reporter) handle(ctx context.Context, in Install, file string) {
-	defer func() { r.State.Handled[handledKey(in, file)] = r.Now().Unix() }()
-	p, err := r.Prepare(in, file)
+func (r *Reporter) handle(ctx context.Context, in Install, cf crashFile) {
+	file := cf.path
+	defer func() { r.State.Handled[cf.key] = r.Now().Unix() }()
+	rep, err := ReadCrash(in, file)
+	if errors.Is(err, crash.ErrNotACrashLog) {
+		return // e.g. CrashLogger.log from a session that ended normally
+	}
 	if err != nil {
 		fmt.Fprintf(r.Out, "Skipped %s: %v\n", filepath.Base(file), err)
 		return
 	}
+	// The same log can turn up twice (CrashLogger.log, then its copy in "Crash Logs")
+	if in.Game.Format == crash.FormatCobb {
+		seen := in.Game.Key + "|log:" + rep.Fingerprint
+		if _, done := r.State.Handled[seen]; done {
+			return
+		}
+		r.State.Handled[seen] = r.Now().Unix()
+	}
+	p := r.prepare(in, rep)
 	if p == nil {
 		fmt.Fprintf(r.Out, "%s crash %s: no mod using Rainbow was involved, so nothing was sent.\n", in.Game.Name, filepath.Base(file))
 		return

@@ -1,4 +1,4 @@
-# Rainbow Analytics for Skyrim, Fallout 4 and Cyberpunk 2077 mods
+# Rainbow Analytics for Bethesda game and Cyberpunk 2077 mods
 
 **Know when your mod is part of a crash, on players' machines you'll never see.**
 
@@ -12,6 +12,12 @@ grouped, with game version, script extender version and the mod list it happened
 | --- | --- | --- | --- |
 | Skyrim SE / AE / VR | `Data/SKSE/Plugins/RainbowAnalytics.dll` (+ `.ini`, `RainbowAnalytics/`) | [Crash Logger SSE AE VR](https://www.nexusmods.com/skyrimspecialedition/mods/59818) (most load orders already have it) | the mod's SKSE DLL crashed, was in the call stack or on the stack; or the mod's `.esp/.esm/.esl` records were in use |
 | Fallout 4 OG / NG / AE, Fallout 4 VR | `Data/F4SE/Plugins/RainbowAnalytics.dll` (same layout) | [Buffout 4](https://www.nexusmods.com/fallout4/mods/47359) or Buffout 4 NG | same, with F4SE DLLs and plugins |
+| Skyrim LE (2011, 32-bit) | `Data/SKSE/Plugins/RainbowAnalytics.dll` (x86 build, same layout) | [Crash Log](https://www.nexusmods.com/skyrim/mods/106929) (kGnome): `crash_*.log` next to `TESV.exe` | the mod's SKSE DLL crashed, was in the stack trace, or a parameter pointed into it |
+| Starfield | `Data/SFSE/Plugins/RainbowAnalytics.dll` (same layout) | [Trainwreck](https://www.nexusmods.com/starfield/mods/5068): `My Games\Starfield\SFSE\Crashlogs\*.log` | the mod's SFSE DLL crashed, was in the call stack or on the stack |
+| Fallout: New Vegas (32-bit) | `Data/NVSE/Plugins/RainbowAnalytics.dll` (x86) | [Yvile's Crash Logger](https://www.nexusmods.com/newvegas/mods/82540): `CrashLogger.log` next to `FalloutNV.exe` (+ `Crash Logs\`) | the mod's NVSE DLL in the calltrace, a register or stack value inside it, or the mod's records named in the registers/stack |
+| Fallout 3 (32-bit) | `Data/FOSE/Plugins/RainbowAnalytics.dll` (x86) | [FO3 Crash Logger](https://www.nexusmods.com/fallout3/mods/27644): `CrashLogger.log`, `Crash Logs\` or `Data\FOSE\Plugins\Crash Logs\` | same as New Vegas |
+| Oblivion (32-bit, xOBSE) | `Data/OBSE/Plugins/RainbowAnalytics.dll` (x86) | [Crash Logger Improved](https://www.nexusmods.com/oblivion/mods/54527): `CrashLogger.log` next to `Oblivion.exe` (+ `Crash Logs\`) | same as New Vegas |
+| Oblivion Remastered | `OblivionRemastered/Binaries/Win64/OBSE/Plugins/RainbowAnalytics.dll` (OBSE64) | nothing extra: Unreal Engine's crash folders (`Saved\Crashes\*\UEMinidump.dmp`, under `My Games\Oblivion Remastered` or `%LOCALAPPDATA%\OblivionRemastered`) | the mod's OBSE64 DLL crashed, or was on the crashing thread's stack |
 | Cyberpunk 2077 2.x | `red4ext/plugins/RainbowAnalytics/` | nothing extra: the game's own crash reporter writes a dump to `%LOCALAPPDATA%\REDEngine\ReportQueue` | the mod's RED4ext DLL crashed, or was on the crashing thread's stack |
 
 How it runs: the plugin DLL does one thing at game start, it starts `RainbowCrashReporter.exe`
@@ -22,7 +28,15 @@ sends anything queued from last time, waits for the game to close, then reads th
 session left. A normal quit is checked once and it exits; after a crash it looks for up to 30 seconds
 (Cyberpunk's crash reporter writes a few seconds after the game is gone).
 
-Not supported, and why: Skyrim LE / .NET Script Framework logs (old format); Papyrus-only and
+The x86 plugins (Skyrim LE, New Vegas, Fallout 3, Oblivion) start the same 64-bit reporter; it runs
+outside the game, so it takes nothing from the game's 4 GB address space. Crash Logger rewrites
+`CrashLogger.log` at every launch: the reporter reads it after the game closes, tells a new crash by
+the file's time, ignores sessions that didn't crash, and recognizes the copies kept in `Crash Logs\`
+by content so a crash is sent once. Tale of Two Wastelands runs inside New Vegas, so its crashes are
+New Vegas crashes (`falloutnv`).
+
+Not supported, and why: .NET Script Framework logs (Skyrim SE, old format); Oblivion Remastered pak
+and UE4SS mods (not in a native crash in a way that can be matched); Papyrus-only and
 CET-only (Lua) mods can't be blamed for a native crash because their code isn't in the native stack.
 Their Papyrus, redscript and CET log lines do show up as breadcrumbs on crashes where the mod's DLL
 or plugin was involved. CET mods' own Lua errors are covered by the Lua library (`lua`).
@@ -54,8 +68,9 @@ Time to first crash: about five minutes.
 
 1. In Rainbow, add your mod (**Add a game → Add a mod instead**, pick Skyrim, Fallout 4 or Cyberpunk 2077)
    and copy its **mod key** (`rbm_...`). The mod key can only send reports, so it's safe to ship.
-2. Ship one file with your mod, `Rainbow\<your-mod-id>.json`, inside `Data\` for Skyrim and
-   Fallout 4, or in the game folder for Cyberpunk (`<game>\Rainbow\`). See
+2. Ship one file with your mod, `Rainbow\<your-mod-id>.json`, inside `Data\` for the Bethesda
+   games (Oblivion Remastered: `OblivionRemastered\Content\Dev\ObvData\Data\`), or in the game
+   folder for Cyberpunk (`<game>\Rainbow\`). See
    [`examples/Rainbow/my-mod.json`](examples/Rainbow/my-mod.json):
 
    ```json
@@ -77,15 +92,16 @@ Time to first crash: about five minutes.
    | --- | --- |
    | `id` | your mod's public id (Nexus page name or slug); shows in other mods' conflict cards |
    | `version` | bump it with each release: crashes are split by it |
-   | `games` | optional: `skyrimse` (SE and AE), `skyrimvr`, `fallout4`, `fallout4vr`, `cyberpunk2077` |
-   | `dlls` | your SKSE / F4SE / RED4ext DLLs (wildcards allowed) |
+   | `games` | optional: `skyrimse` (SE and AE), `skyrimvr`, `skyrimle`, `fallout4`, `fallout4vr`, `starfield`, `falloutnv`, `fallout3`, `oblivion`, `oblivionremastered`, `cyberpunk2077` |
+   | `dlls` | your SKSE / F4SE / SFSE / NVSE / FOSE / OBSE / OBSE64 / RED4ext DLLs (wildcards allowed) |
    | `plugins` | your `.esp/.esm/.esl` files |
    | `scripts` | Papyrus script name patterns: their errors become breadcrumbs |
    | `paths` | Cyberpunk: your folders under the game folder (`r6/scripts/MyMod/`, `bin/x64/plugins/cyber_engine_tweaks/mods/MyMod/`): their redscript / CET / RED4ext log lines become breadcrumbs |
 
 3. Add **Rainbow Analytics** as a Requirement on your Nexus page (and in your FOMOD or Collection).
 4. Check it on your own PC. The reporter is in the installed mod
-   (`Data\SKSE\Plugins\RainbowAnalytics\RainbowCrashReporter.exe`, or `red4ext\plugins\RainbowAnalytics\`):
+   (`Data\<SE>\Plugins\RainbowAnalytics\RainbowCrashReporter.exe`, `OblivionRemastered\Binaries\Win64\OBSE\Plugins\RainbowAnalytics\`,
+   or `red4ext\plugins\RainbowAnalytics\`):
 
    ```
    RainbowCrashReporter.exe settings development on    (your PC's reports go to Development data)
@@ -106,10 +122,15 @@ turns off with one INI line. Your mod itself only ships a JSON file that does no
 
 ## How it works
 
-- `internal/crash`: parsers for Crash Logger / Buffout 4 logs (exception, call stack, stack,
-  `File:` and `Modified by:` plugin references, SKSE/F4SE plugin list, load order), a minidump
-  reader (exception, module list with file versions, return addresses on the crashing thread's
-  stack), REDengine ReportQueue folders, and the Papyrus / redscript / CET / RED4ext logs.
+- `internal/crash`: one parser per crash logger family (`formats.go`): Crash Logger / Buffout 4 /
+  Trainwreck logs (`crashlog.go`: exception, call stack incl. Crash Logger 1.20's merged
+  `[P]`/`[S]` stack, stack, `File:` and `Modified by:` plugin references, script extender plugin
+  list, load order); Cobb's Crash Logger and its forks for New Vegas, Fallout 3 and Oblivion
+  (`cobb.go`: calltrace with its rebased offsets, register/stack values resolved against the module
+  bases, records named in them, NVSE/FOSE/OBSE plugins, load order); kGnome's Crash Log for Skyrim LE
+  (`skyrimle.go`); a minidump reader (exception, module list with file versions, return addresses on
+  the crashing thread's stack) used for REDengine ReportQueue folders and Unreal Engine crash folders
+  (`unreal.go`, Oblivion Remastered); and the Papyrus / redscript / CET / RED4ext logs.
 - `internal/mods`: registration files and attribution. Evidence, strongest first: `crashed_in`,
   `call_stack`, `on_stack`, `records`. A mod that was merely loaded is never reported to.
 - `internal/report`: builds one error event per involved mod in the shared mod contract's shape
@@ -117,10 +138,12 @@ turns off with one INI line. Your mod itself only ships a JSON file that does no
   version in `build`, a `crash` object so it counts as a crash) and posts it to
   `POST /v2/<mod key>/events`, gzipped and signed with the mod key. The per-install rate limit
   reply (`rate_limited`) pauses that key; network errors keep reports queued (bounded) for the next run.
-- `plugin/rainbow_plugin.c`: the SKSE / F4SE / RED4ext plugin, plain C against each loader's
-  documented ABI (SKSE `SKSEPlugin_Version` + `Query`/`Load`, F4SE `F4SEPlugin_Version` +
-  `Query`/`Load`, RED4ext `Query`/`Supports`/`Main` as a runtime-independent loader-only plugin).
-  `plugin/test/harness.c` loads each DLL the way its loader does and checks the reporter starts.
+- `plugin/rainbow_plugin.c`: one plugin source, plain C against each loader's documented ABI: SKSE
+  `SKSEPlugin_Version` + `Query`/`Load` (x64 for SE/AE/VR, x86 for LE), F4SE and OBSE64 version data
+  + `Load` (F4SE also `Query`), SFSE `SFSEPlugin_Version` + `Load`, NVSE / FOSE / xOBSE `Query`/`Load`
+  (x86), RED4ext `Query`/`Supports`/`Main` as a runtime-independent loader-only plugin. Every build
+  declares no addresses and no game structures. `plugin/test/harness.c` (built x64 and x86) loads each
+  DLL the way its loader does and checks the reporter starts.
 - `internal/app`: finding games (registry, Steam libraries, Documents including OneDrive, MO2
   instances and their mods folders), consent, the queue and the sent log.
 
@@ -131,8 +154,8 @@ Event ids are derived from the crash file and install id, so a report sent twice
 ```
 cd native-uploader
 go test ./...
-./package.sh               # the three mod zips in dist/ (needs MinGW-w64: apt install gcc-mingw-w64-x86-64)
-plugin/test/run.sh out/    # builds the plugin harness; run out/harness.exe on Windows (CI does)
+./package.sh               # the nine mod zips in dist/ (needs MinGW-w64: apt install gcc-mingw-w64-x86-64 gcc-mingw-w64-i686)
+plugin/test/run.sh out/    # builds every plugin and the x64/x86 harnesses; run them on Windows (CI does)
 tests/e2e.sh               # against the Rails collector (RAINBOW_APP_DIR) (needs a test database)
 ```
 
@@ -141,7 +164,16 @@ one-time notice and INI switches, the whole scan → send → queue flow), the p
 struct layouts (static asserts, checked with objdump), the end-to-end script sending real crashes for
 all three games through the Rails collector, including the game-session path the plugin uses, and
 the parser against real player crash logs from Crash Logger SSE 1.11 to 1.14 and Buffout 4 1.23 to
-1.28. CI loads each plugin DLL on Windows the way its loader does. **Not yet run inside the real
+1.28. CI loads each plugin DLL on Windows the way its loader does.
+
+Starfield, Skyrim LE, New Vegas, Fallout 3, Oblivion and Oblivion Remastered (0.2.0): the sample logs
+in `testdata/` were laid out from each crash logger's source code (Trainwreck's shared format,
+Yvile's Crash Logger 5.17, kGnome's Crash Log) and Unreal's crash folder layout, **not** from real
+players' logs; FO3 Crash Logger and Crash Logger Improved are forks whose output may differ, and
+which `Saved\Crashes` folder Oblivion Remastered uses is checked both ways. The end-to-end script sends
+a New Vegas crash through the game-session path and a Starfield crash through the collector. Before
+listing those games, run the checklist below on each and check the parser against a few real logs
+from players. **Not yet run inside the real
 games**: SKSE / F4SE / RED4ext actually loading the DLL, MO2's virtual file system, and the notice
 box need the manual pass below before the first release.
 
@@ -154,5 +186,12 @@ box need the manual pass below before the first release.
 - [ ] Skyrim VR loads the plugin.
 - [ ] Fallout 4 OG (1.10.163) and NG with F4SE + Buffout 4, installed through Vortex: same checks.
 - [ ] Cyberpunk 2077 with RED4ext: red4ext.log lists the plugin; a crash's ReportQueue folder is read.
+- [ ] Starfield with SFSE + Trainwreck: sfse.log lists RainbowAnalytics; a forced crash's Trainwreck log is read.
+- [ ] Skyrim LE with SKSE 1.7.3 + Crash Log: the x86 plugin loads; a crash_*.log is read.
+- [ ] New Vegas with xNVSE + Yvile's Crash Logger (and once under TTW): the x86 plugin loads; a crash is
+      sent once even after the next launch copies the log into `Crash Logs`.
+- [ ] Fallout 3 with FOSE + FO3 Crash Logger: the x86 plugin loads; compare a real log with `cobb.go`.
+- [ ] Oblivion with xOBSE + Crash Logger Improved: same.
+- [ ] Oblivion Remastered with OBSE64: obse64.log lists the plugin; find where a crash's `UEMinidump.dmp` lands.
 - [ ] Documents redirected to OneDrive is found.
 - [ ] `SendCrashReports=false` sends nothing; `sent.log` lists everything sent.

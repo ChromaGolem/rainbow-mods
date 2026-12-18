@@ -21,7 +21,7 @@ library follows, and the wire protocol, are in [docs/contract.md](docs/contract.
 | [`dotnet/tmodloader/`](dotnet/tmodloader/README.md) | C# | tModLoader (Terraria) | Steam Workshop |
 | [`java/`](java/README.md) | Java | Fabric and NeoForge (Minecraft), Hytale (beta) | Modrinth, CurseForge |
 | [`lua/`](lua/README.md) | Lua | Steamodded (Balatro), Garry's Mod, Cyber Engine Tweaks (Cyberpunk 2077) | Thunderstore, Steam Workshop, Nexus Mods |
-| [`native-uploader/`](native-uploader/README.md) | Go + C | SKSE (Skyrim), F4SE (Fallout 4), RED4ext (Cyberpunk 2077) crash reporting | Nexus Mods |
+| [`native-uploader/`](native-uploader/README.md) | Go + C | Crash reporting through SKSE (Skyrim SE/LE), F4SE (Fallout 4), SFSE (Starfield), NVSE (New Vegas), FOSE (Fallout 3), xOBSE/OBSE64 (Oblivion, Remastered), RED4ext (Cyberpunk 2077) | Nexus Mods |
 
 Each folder has its own README (for mod authors and for players), CHANGELOG, and the store
 listing text (`LISTING.md`, or `lua/listings/LISTINGS.md`). None of these libraries has been run
@@ -39,7 +39,7 @@ dotnet/                    C# mod core (core/), BepInEx (bepinex/), MelonLoader 
                            tests/, package/ (store packages), vendor/ (shared client core)
 java/                      Gradle build: core/, fabric/, neoforge/, hytale/
 lua/                       core/rainbow_core.lua copied into steamodded/, gmod/, cet/ by build.sh
-native-uploader/           RainbowCrashReporter (Go) + the SKSE/F4SE/RED4ext plugin (C)
+native-uploader/           RainbowCrashReporter (Go) + the script extender / RED4ext plugin (C)
 .github/workflows/         CI and one release workflow per stack
 ```
 

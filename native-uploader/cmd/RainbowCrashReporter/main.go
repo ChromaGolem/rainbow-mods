@@ -1,4 +1,4 @@
-// Rainbow Crash Reporter: tells mod authors when their Skyrim, Fallout 4 or
+// Rainbow Crash Reporter: tells mod authors when their Skyrim, Fallout, Starfield, Oblivion or
 // Cyberpunk 2077 mod is involved in a crash, if the player agrees.
 //
 //	RainbowCrashReporter.exe                    look for new crashes now (asks before sending anything)
@@ -117,7 +117,8 @@ Tells mod authors when their mod is involved in a crash, if you agree.
   RainbowCrashReporter.exe watch               keep looking while this window is open
   RainbowCrashReporter.exe settings            show settings
   RainbowCrashReporter.exe settings consent ask|always|never
-  RainbowCrashReporter.exe settings game-dir <skyrimse|skyrimvr|fallout4|fallout4vr|cyberpunk2077> <folder>
+  RainbowCrashReporter.exe settings game-dir <game> <folder>
+                                               games: `+app.GameKeys()+`
   RainbowCrashReporter.exe settings mo2 <portable Mod Organizer 2 instance folder>
 
 For mod authors:
@@ -134,7 +135,7 @@ func intro(r *app.Reporter, in *bufio.Reader, out io.Writer) {
 	fmt.Fprintf(out, "Rainbow Crash Reporter %s\n\n", report.Version)
 	installs := app.Discover(r.Platform, app.Overrides{GameDirs: r.State.GameDirs, MO2: r.State.MO2})
 	if len(installs) == 0 {
-		fmt.Fprintln(out, "No Skyrim, Fallout 4 or Cyberpunk 2077 install found. Point to one with:")
+		fmt.Fprintln(out, "No supported game found (Skyrim, Fallout, Starfield, Oblivion, Cyberpunk 2077). Point to one with:")
 		fmt.Fprintln(out, "  RainbowCrashReporter.exe settings game-dir <game> <folder>")
 		return
 	}
@@ -365,7 +366,7 @@ func check(r *app.Reporter, args []string, out io.Writer) int {
 	for _, i := range installs {
 		fmt.Fprintf(out, "%s\n  game folder: %s\n", i.Game.Name, orNone(i.Dir))
 		for _, d := range i.CrashDirs {
-			fmt.Fprintf(out, "  crash folder: %s\n", d)
+			fmt.Fprintf(out, "  crash folder: %s\n", d.Path)
 		}
 		regs, problems := mods.Load(i.RainbowDirs)
 		for _, reg := range regs {
@@ -383,20 +384,13 @@ func check(r *app.Reporter, args []string, out io.Writer) int {
 	file, _ := filepath.Abs(args[0])
 	var target app.Install
 	for _, i := range installs {
-		target = i
-		if i.Game.Loader == "red4ext" {
-			if info, err := os.Stat(file); err == nil && info.IsDir() {
-				break
-			}
-			continue
-		}
-		raw, _ := os.ReadFile(file)
-		if rep, err := crash.ParseCrashLog(file, raw); err == nil && rep.Game == i.Game.Key {
+		if rep, err := crash.Parse(i.Game.Format, i.Game.Key, file); err == nil && rep.Game == i.Game.Key {
+			target = i
 			break
 		}
 	}
 	if target.Game.Key == "" {
-		fmt.Fprintln(out, "No game found to check this crash against. Set one with: settings game-dir <game> <folder>")
+		fmt.Fprintln(out, "This isn't a crash log or crash folder from a game found on this PC (or that game's folder isn't known: settings game-dir <game> <folder>).")
 		return 1
 	}
 	p, err := r.Prepare(target, file)

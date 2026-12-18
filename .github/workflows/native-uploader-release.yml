@@ -1,7 +1,7 @@
-# Builds each Rainbow Analytics mod release for Skyrim, Fallout 4 and Cyberpunk 2077
+# Builds each Rainbow Analytics mod release for Skyrim, Fallout, Starfield, Oblivion and Cyberpunk 2077
 # (native-uploader-v0.1.0): bump Version in native-uploader/internal/report/event.go (with
 # RAINBOW_VERSION_* in plugin/rainbow_plugin.c and CHANGELOG.md); merging to main tags it and attaches
-# the three mod zips to a GitHub release, ready to upload to Nexus Mods once staff approve it.
+# the nine mod zips to a GitHub release, ready to upload to Nexus Mods once staff approve it.
 # "Run workflow" builds the zips for the current version as an artifact without tagging.
 name: Native mod release
 
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install MinGW-w64
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y gcc-mingw-w64-x86-64 zip
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 zip
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -65,5 +65,5 @@ jobs:
           git tag "${tag}"
           git push origin "${tag}"
           gh release create "${tag}" dist/*.zip \
-            --title "Rainbow Analytics for Skyrim, Fallout 4 and Cyberpunk 2077 ${{ steps.version.outputs.version }}" \
+            --title "Rainbow Analytics crash reporter for Bethesda games and Cyberpunk 2077 ${{ steps.version.outputs.version }}" \
             --notes "Upload each zip to its game's Nexus page. See native-uploader/CHANGELOG.md."
