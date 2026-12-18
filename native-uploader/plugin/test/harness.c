@@ -17,6 +17,7 @@
 #include <windows.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
@@ -75,7 +76,7 @@ int wmain(int argc, wchar_t **argv)
 	/* Export names: SKSEPlugin_Query, NVSEPlugin_Load, ... (OBSE64 keeps OBSE's prefix) */
 	char prefix[8] = { 0 };
 	for (int i = 0; i < 4 && l[i]; i++)
-		prefix[i] = (char)(l[i] - 'a' + 'A');
+		prefix[i] = (char)toupper((unsigned char)l[i]);
 	/* The stand-in reporter writes its command line next to itself */
 	swprintf(marker, MAX_PATH, red4ext ? L"%lsreporter-args.txt" : L"%lsRainbowAnalytics\\reporter-args.txt", folder);
 	DeleteFileW(marker);
