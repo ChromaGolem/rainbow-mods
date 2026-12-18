@@ -156,6 +156,76 @@ jobs:
         if: env.APP_TOKEN != ''
         run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/tmodloader/tests/e2e.sh
 
+  bannerlord_ksp:
+    # The Mount & Blade II: Bannerlord and Kerbal Space Program library mods on the C# mod core.
+    # Bannerlord: built against BUTR's reference assemblies for 1.2.12, then bound against 1.3, 1.4 and
+    # 1.5 (BindCheck); the crash hooks are tested with real Harmony. KSP: built against KSP 1.12.5's
+    # stripped assemblies, the plugin and its net472 core bound against KSP's own Mono class libraries.
+    # Neither game can run in CI; with the collector checked out, stand-in processes send a Bannerlord
+    # crash (exiting right after, as the game does) and KSP's Unity log lines to it.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y unzip zip
+
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: "Mount & Blade II: Bannerlord"
+        run: dotnet/bannerlord/tests/run.sh
+
+      - name: Kerbal Space Program
+        run: dotnet/ksp/tests/run.sh
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end tests
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: |
+          RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/bannerlord/tests/e2e.sh
+          RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/ksp/tests/e2e.sh
+
   lua:
     # The Lua mod libraries (Steamodded, Garry's Mod, Cyber Engine Tweaks): the core under LuaJIT and
     # Lua 5.1, each adapter against a fake of its loader's API, versions in step, then each adapter

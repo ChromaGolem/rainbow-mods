@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A stand-in Bannerlord process for the end-to-end test: the module's real settings file, module
+       matching and crash hooks (real Harmony finalizers on a stand-in engine tick), FakeModB as a
+       registered module, sending to bin/rails server. TaleWorlds' own types can't run here. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Lib.Harmony" Version="2.3.3" />
+    <ProjectReference Include="../../../../core/RainbowAnalytics.Mods.csproj" />
+    <ProjectReference Include="../../../../tests/FakeGame/FakeGame.csproj" />
+    <ProjectReference Include="../../../../tests/FakeModB/FakeModB.csproj" />
+    <Reference Include="RainbowAnalytics.Bannerlord" HintPath="../../../RainbowAnalytics/bin/Win64_Shipping_Client/RainbowAnalytics.Bannerlord.dll" />
+  </ItemGroup>
+</Project>

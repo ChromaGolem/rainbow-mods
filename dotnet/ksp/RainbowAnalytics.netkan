@@ -1,0 +1,19 @@
+{
+    "spec_version": "v1.4",
+    "identifier": "RainbowAnalytics",
+    "name": "Rainbow Analytics",
+    "abstract": "Error reports for the mods that use it, sent to their authors. Does nothing on its own.",
+    "author": "Chroma Golem",
+    "license": "MIT",
+    "$kref": "#/ckan/github/ChromaGolem/rainbow-mods/asset_match/RainbowAnalytics-KSP-.*\\.zip",
+    "$vref": "#/ckan/ksp-avc",
+    "resources": {
+        "homepage": "https://rainbowanalytics.gg/mods/kerbal-space-program",
+        "repository": "https://github.com/ChromaGolem/rainbow-mods",
+        "bugtracker": "https://github.com/ChromaGolem/rainbow-mods/issues"
+    },
+    "tags": [ "plugin", "library" ],
+    "install": [
+        { "find": "RainbowAnalytics", "install_to": "GameData" }
+    ]
+}
