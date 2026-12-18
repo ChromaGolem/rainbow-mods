@@ -12,6 +12,7 @@ authors and the Rainbow Analytics collector. A new stack follows these rules too
   - C#: `RainbowMod.Register(this, "rbm_...")`, then `rainbow.Event("config:hard_mode", 1)`
   - Java: `RainbowMod.register("modid", "rbm_...")`, then `RainbowMod.of("modid").event("config:hard_mode", 1)`
   - Lua: `local rb = Rainbow.register{ id = "modid", key = "rbm_..." }`, then `rb:event("config:hard_mode", 1)`
+  - Python (The Sims 4): `rb = rainbow_analytics.register("modid", "rbm_...")`, then `rb.event("config:hard_mode", 1)`
 
   Also errors, breadcrumbs, and progression and design events as in the engine SDKs.
 - **Attribution**: an error reaches a mod only if that mod's code is in the stack (assembly,
@@ -31,8 +32,8 @@ authors and the Rainbow Analytics collector. A new stack follows these rules too
 - **Development data**: runs on a mod author's own machine (debug builds, dev switches) go to
   Development data, not the mod's live numbers.
 - `sdk_version` is `rainbow-<stack> X.Y.Z`, with stacks `bepinex`, `melonloader`, `smapi`,
-  `rimworld`, `tmodloader`, `fabric`, `neoforge`, `hytale`, `steamodded`, `gmod`, `cet`,
-  `native-uploader`.
+  `rimworld`, `tmodloader`, `bannerlord`, `ksp`, `fabric`, `neoforge`, `hytale`, `steamodded`, `gmod`, `cet`,
+  `native-uploader`, `sims4` (loader `ts4script`, host_game `the-sims-4`).
 - **Tests**: unit tests, an end-to-end run against the real collector, and a CI job. A library is
   never described as tested in a game it hasn't been run in.
 
@@ -62,3 +63,10 @@ a few fields differ.
   keep queuing locally (bounded, oldest dropped).
 - **Errors** are `category: "error"` events with the attributed stack in `message`.
 - **Development runs** send `"environment": "development"`.
+
+## Relay stacks (Baldur's Gate 3, Hogwarts Legacy; lua/, Dec 18)
+- Script Extender (BG3) and UE4SS (Hogwarts Legacy) Lua can't make web requests. Their Lua packages write one request file per channel (`<channel>.request`) into a relay folder and read `<channel>.response`; Rainbow's native helper (lua/relay/rainbow_relay.c) does the POST. Format in `Core.file_relay` (lua/core/rainbow_core.lua).
+- The helper only sends to the server in its own settings file, at `/v2/<rbm_ key>/events`, refuses anything else (bad key, wrong length, not a JSON array), never sends one request id twice, and passes back status, Retry-After and the reply body.
+- BG3: `bin\NativeMods\RainbowAnalytics.dll` via Native Mod Loader (Andrew approved the requirement, Dec 18); relay folder `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Script Extender\RainbowAnalytics\relay\`. Hogwarts: `Mods\RainbowAnalytics\dlls\main.dll` (UE4SS C++ mod; `start_mod` returns no object), relay `Mods\RainbowAnalytics\relay\`.
+- Consent: notice mode, but nothing leaves the machine before the player has seen the one-time notice (BG3: SE IMGUI window; Hogwarts: the helper's Windows message box). Then automatic, with an off switch.
+- host_game keys: `baldurs-gate-3` (loader `bg3se`), `hogwarts-legacy` (loader `ue4ss`). sdk_version `rainbow-bg3 X.Y.Z`, `rainbow-ue4ss X.Y.Z`.

@@ -86,3 +86,76 @@ anonymous error reports."
 If Balatro mods using Rainbow are posted on Nexus Mods, ship the Steamodded package there with
 `mode = "ask"` in its `config.lua` (the player is asked before anything is sent), and only after
 staff approve, as above.
+
+## Nexus Mods (Baldur's Gate 3) — "Rainbow Analytics"
+
+Nexus staff must approve before upload (same email as the other Nexus files; it covers this one
+too). Add to the summary: Script Extender's Lua can't go online, so the mod ships a small open
+source helper DLL for Native Mod Loader that only sends the report files Rainbow's Lua side
+writes, only to rainbowanalytics.gg, at /v2/<mod key>/events; it never downloads or runs code.
+The player sees a one-time notice before the first report and can turn reports off there or with
+`!rainbow off`.
+
+Files (`lua-release.yml` attaches them to the GitHub release on each `mods-lua-v<version>` tag):
+- Main file 1: `RainbowAnalytics-bg3-<version>.zip` (`RainbowAnalytics.pak` + `info.json`), the
+  Script Extender library. Installs with BG3 Mod Manager or Vortex like any pak mod.
+- Main file 2: `RainbowAnalytics-bg3-nativemods-<version>.zip` (`bin/NativeMods/RainbowAnalytics.dll`
+  + `.ini`), the helper. Vortex mod type: "Engine Injector" (or extract into the game folder).
+
+Category: Utilities. Requirements: Norbyte's Script Extender, Native Mod Loader (nexusmods.com/baldursgate3/mods/944).
+Tags: Library, Utility.
+
+Summary:
+> Error reports for mod authors. Mods that use it send their own Lua errors to their authors, so
+> patch-day breakage gets fixed sooner.
+
+Description:
+> Some Script Extender mods send their Lua errors to their authors through Rainbow Analytics. When
+> one of those mods breaks (a hotfix moved something, two mods disagree about a spell), its author
+> sees the error, the stack trace and your load order instead of guessing from a comment that says
+> "doesn't work".
+>
+> * **You're told first.** The first time a mod that uses Rainbow loads, a window shows what's sent.
+>   OK sends error reports from then on; "Turn them off" means nothing is ever sent. Change it any
+>   time with `!rainbow on` / `!rainbow off` in the Script Extender console.
+> * Only mods that register with Rainbow can report, and only errors from their own files.
+> * What's sent: the error and its stack trace, the game and Script Extender versions, your load
+>   order (mod names and versions), and a random id made for this install. Never your name,
+>   Steam/GOG/Larian id, saves or location.
+> * Two parts: the pak (the Lua library) and a small helper DLL for Native Mod Loader that does the
+>   sending, because Script Extender's Lua can't go online. Without the helper, nothing leaves your
+>   PC.
+> * Open source (github.com/ChromaGolem/rainbow-mods), never downloads code, never updates itself.
+
+Mod authors list it as a requirement in meta.lsx and on their Nexus page:
+"Rainbow Analytics (both files): sends me your crash reports so I can fix them."
+
+## Nexus Mods (Hogwarts Legacy) — "Rainbow Analytics for UE4SS"
+
+Same staff email. Add: UE4SS Lua can't make web requests, so the mod includes a small open source
+UE4SS C++ mod (dlls/main.dll) that only sends the report files Rainbow's Lua side writes, only to
+rainbowanalytics.gg. Before the first report it shows the player a one-time Windows notice (OK /
+Cancel; Cancel means nothing is ever sent).
+
+File: `RainbowAnalytics-ue4ss-<version>.zip`, laid out as `Mods/` (UE4SS's mods folder:
+`Phoenix/Binaries/Win64/Mods/`, or `Phoenix/Binaries/Win64/ue4ss/Mods/` with UE4SS 3.0's layout).
+Category: Utilities. Requirements: UE4SS for Hogwarts Legacy.
+
+Summary:
+> Error reports for UE4SS mod authors. Mods that use it send their own Lua errors to their authors.
+
+Description:
+> Some UE4SS Lua mods send their Lua errors to their authors through Rainbow Analytics, so broken
+> hooks after a patch get found and fixed.
+>
+> * **You're asked once.** Before the first report, a small window says what's sent. OK sends
+>   reports from then on; Cancel means nothing is ever sent. Change it any time in
+>   `Mods/RainbowAnalytics/relay/consent.txt` (on / off).
+> * Only mods that register with Rainbow can report, and only errors from their own scripts.
+> * What's sent: the error and its stack trace, the game and UE4SS versions, the names of your
+>   UE4SS and pak mods, and a random id made for this install. Never your name, Steam/Epic id,
+>   saves or location.
+> * Open source (github.com/ChromaGolem/rainbow-mods), never downloads code, never updates itself.
+
+Mod authors list it as a requirement: "Rainbow Analytics for UE4SS: sends me your error reports so
+I can fix them."

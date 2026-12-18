@@ -156,10 +156,82 @@ jobs:
         if: env.APP_TOKEN != ''
         run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/tmodloader/tests/e2e.sh
 
+  bannerlord_ksp:
+    # The Mount & Blade II: Bannerlord and Kerbal Space Program library mods on the C# mod core.
+    # Bannerlord: built against BUTR's reference assemblies for 1.2.12, then bound against 1.3, 1.4 and
+    # 1.5 (BindCheck); the crash hooks are tested with real Harmony. KSP: built against KSP 1.12.5's
+    # stripped assemblies, the plugin and its net472 core bound against KSP's own Mono class libraries.
+    # Neither game can run in CI; with the collector checked out, stand-in processes send a Bannerlord
+    # crash (exiting right after, as the game does) and KSP's Unity log lines to it.
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+
+    steps:
+      - name: Install packages
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y unzip zip
+
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: "Mount & Blade II: Bannerlord"
+        run: dotnet/bannerlord/tests/run.sh
+
+      - name: Kerbal Space Program
+        run: dotnet/ksp/tests/run.sh
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end tests
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: |
+          RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/bannerlord/tests/e2e.sh
+          RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/ksp/tests/e2e.sh
+
   lua:
-    # The Lua mod libraries (Steamodded, Garry's Mod, Cyber Engine Tweaks): the core under LuaJIT and
-    # Lua 5.1, each adapter against a fake of its loader's API, versions in step, then each adapter
-    # with real HTTP through the collector. None of this runs inside the games themselves.
+    # The Lua mod libraries (Steamodded, Garry's Mod, Cyber Engine Tweaks, Script Extender for BG3,
+    # UE4SS for Hogwarts Legacy): the core under LuaJIT, Lua 5.1 and 5.4, each adapter against a fake
+    # of its loader's API, the native relay helper (test build here, Windows dlls in
+    # lua_relay_windows), versions in step, then each adapter with real HTTP through the collector
+    # (BG3 and UE4SS through the relay helper). None of this runs inside the games themselves.
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -178,12 +250,20 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y luajit lua5.1
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y luajit lua5.1 lua5.4 gcc-mingw-w64-x86-64
 
       - uses: actions/checkout@v7
 
       - name: Unit tests
         run: lua/tests/run.sh
+
+      - name: Build the relay dlls (BG3 NativeMods, UE4SS) for the Windows job
+        run: lua/relay/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lua-relay
+          path: lua/relay/out/
 
       - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
         if: env.APP_TOKEN != ''
@@ -210,6 +290,78 @@ jobs:
       - name: End-to-end against the collector
         if: env.APP_TOKEN != ''
         run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" lua/tests/e2e.sh
+
+  python:
+    # The Sims 4 library (python/): unit tests on Python 3.7 (the game's) and 3.13, the TLS 1.3 client
+    # against openssl s_server, the .ts4script build (3.7 bytecode) loaded in a Python with ssl and
+    # hashlib blocked like the game's, then one game session through the collector with the built
+    # archive. None of this runs inside The Sims 4 itself.
+    runs-on: ubuntu-22.04  # setup-python still has 3.7 builds for 22.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.7 (the game's)
+        id: py37
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.7"
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Unit tests and the built archive
+        run: PYTHON37="${{ steps.py37.outputs.python-path }}" python/tests/run.sh
+
+      - name: Build the player downloads
+        run: python3 python/tools/build.py --python "${{ steps.py37.outputs.python-path }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainbow-analytics-sims4
+          path: python/dist/
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" PYTHON37="${{ steps.py37.outputs.python-path }}" python/tests/e2e.sh
 
   java:
     # The Java mod core: unit tests and an end-to-end run against the collector, then the Fabric
@@ -409,3 +561,52 @@ jobs:
             & "$t/harness32.exe" ($l -replace "32$", "") "$t/$l/RainbowAnalytics.dll"
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+
+  lua_relay_windows:
+    # The relay dlls on Windows: loaded the way Native Mod Loader and UE4SS load them, each sends a
+    # request file through WinHTTP to a local server and writes the answer. Not a run inside the games.
+    needs: lua
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: lua-relay
+          path: relay-out
+      - name: Load each dll and send through it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $work = "$env:RUNNER_TEMP\relay"
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $server = Start-Process python -ArgumentList "-I", "lua\tests\relay_server.py", "$work\port", "$work\log" -PassThru
+          for ($i = 0; $i -lt 50 -and -not (Test-Path "$work\port"); $i++) { Start-Sleep -Milliseconds 100 }
+          $port = Get-Content "$work\port"
+          $key = "rbm_" + ("a" * 32)
+          $body = '[{"category":"design","event_id":"x"}]'
+          function Request($path, $id) {
+            $text = "RAINBOW-RELAY 1`nid: $id`nkey: $key`nlength: $($body.Length)`n`n$body"
+            [IO.File]::WriteAllText($path, $text)
+          }
+          # UE4SS: <game>\Mods\RainbowAnalytics\{dlls\main.dll, settings.ini, relay\}
+          $mod = "$work\game\Mods\RainbowAnalytics"
+          New-Item -ItemType Directory -Force "$mod\dlls", "$mod\relay" | Out-Null
+          Copy-Item relay-out\ue4ss\main.dll "$mod\dlls\main.dll"
+          Set-Content "$mod\settings.ini" "[Rainbow]`nServer=http://127.0.0.1:$port"
+          Set-Content "$mod\relay\consent.txt" "on"
+          Request "$mod\relay\ue4ss-Test.request" "1"
+          relay-out\relay-harness.exe ue4ss "$mod\dlls\main.dll" "$mod\relay\ue4ss-Test.response"
+          if ($LASTEXITCODE -ne 0) { throw "ue4ss dll" }
+          if (-not (Test-Path "$mod\relay\host.txt")) { throw "no host.txt" }
+          # BG3: bin\NativeMods\RainbowAnalytics.{dll,ini}; relay in the Script Extender folder
+          $native = "$work\bg3\bin\NativeMods"
+          New-Item -ItemType Directory -Force $native | Out-Null
+          Copy-Item relay-out\bg3\RainbowAnalytics.dll $native
+          Set-Content "$native\RainbowAnalytics.ini" "[Rainbow]`nServer=http://127.0.0.1:$port"
+          $relay = "$env:LOCALAPPDATA\Larian Studios\Baldur's Gate 3\Script Extender\RainbowAnalytics\relay"
+          New-Item -ItemType Directory -Force $relay | Out-Null
+          Request "$relay\bg3-client.request" "1"
+          relay-out\relay-harness.exe bg3 "$native\RainbowAnalytics.dll" "$relay\bg3-client.response"
+          if ($LASTEXITCODE -ne 0) { throw "bg3 dll" }
+          if ((Get-Content "$work\log" | Measure-Object -Line).Lines -ne 2) { throw "expected 2 requests at the server: $(Get-Content "$work\log")" }
+          Stop-Process $server

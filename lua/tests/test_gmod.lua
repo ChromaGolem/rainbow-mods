@@ -33,7 +33,7 @@ test("loads in the server realm, registers in RainbowReady, and waits for the fi
   eq(#events, 2)
   local e = events[1]
   eq(e.category, "user")
-  eq(e.sdk_version, "rainbow-gmod 0.1.0")
+  eq(e.sdk_version, "rainbow-gmod 0.2.0")
   eq(e.loader, "gmod")
   eq(e.host_game, "garrys-mod")
   eq(e.host_game_version, "2026.11.20")

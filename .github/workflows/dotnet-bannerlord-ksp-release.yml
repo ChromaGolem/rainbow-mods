@@ -1,0 +1,64 @@
+name: Mod libraries release (Bannerlord, KSP)
+
+# Builds the files players install, on every change to these mods on main (and by hand):
+#   - RainbowAnalytics-Bannerlord-<version>.zip: Modules/RainbowAnalytics, for Nexus Mods and the Steam Workshop
+#   - RainbowAnalytics-KSP-<version>.zip: GameData/RainbowAnalytics, for CKAN, SpaceDock and the forum thread
+# keeps them as the run's artifacts, and puts each on a GitHub release of its own (bannerlord-v<version>,
+# ksp-v<version>) the first time a version is built. CKAN picks the KSP zip up from that release
+# (dotnet/ksp/RainbowAnalytics.netkan). Nexus, SpaceDock and Bannerlord's Workshop uploader have no API we
+# can use from CI: upload those by hand (dotnet/bannerlord/LISTING.md, dotnet/ksp/LISTING.md).
+# Bump the version in dotnet/Directory.Build.props, bannerlord SubModule.xml + RainbowCommands.cs and the
+# KSP .version file together (the tests check).
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "dotnet/core/**"
+      - "dotnet/vendor/**"
+      - "dotnet/bannerlord/**"
+      - "dotnet/ksp/**"
+      - "dotnet/Directory.Build.props"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build, test and package
+        id: files
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' dotnet/Directory.Build.props)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          out="$RUNNER_TEMP/release" && mkdir -p "$out"
+          OUT="$out" dotnet/bannerlord/tests/run.sh
+          OUT="$out" dotnet/ksp/tests/run.sh
+          ls -la "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainbow-mods-bannerlord-ksp-${{ steps.files.outputs.version }}
+          path: ${{ runner.temp }}/release
+
+      - name: GitHub releases for new versions
+        run: |
+          version="${{ steps.files.outputs.version }}"
+          release() {   # tag title file
+            if gh release view "$1" >/dev/null 2>&1; then echo "$1 already exists"; return; fi
+            gh release create "$1" "$3" --title "$2" --notes "See dotnet/CHANGELOG.md." --target "$GITHUB_SHA"
+          }
+          release "bannerlord-v$version" "Rainbow Analytics for Bannerlord $version" "$RUNNER_TEMP/release/RainbowAnalytics-Bannerlord-$version.zip"
+          release "ksp-v$version" "Rainbow Analytics for KSP $version" "$RUNNER_TEMP/release/RainbowAnalytics-KSP-$version.zip"

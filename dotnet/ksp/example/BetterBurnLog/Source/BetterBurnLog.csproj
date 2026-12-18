@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- An example KSP mod using Rainbow Analytics. Mods reference GameData/RainbowAnalytics/Plugins/
+       RainbowAnalytics.Mods.dll (or NuGet RainbowAnalytics.Mods) with Private=false and never ship it.
+       tests/run.sh builds it and checks that. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <OutputPath>../GameData/BetterBurnLog/Plugins/</OutputPath>
+    <KspManaged Condition="'$(KspManaged)' == ''">$(RainbowLoadersDir)ksp-1.12.5/</KspManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" HintPath="$(KspManaged)Assembly-CSharp.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(KspManaged)UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(KspManaged)UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="RainbowAnalytics.Mods" HintPath="../../../GameData/RainbowAnalytics/Plugins/RainbowAnalytics.Mods.dll" Private="false" />
+  </ItemGroup>
+</Project>

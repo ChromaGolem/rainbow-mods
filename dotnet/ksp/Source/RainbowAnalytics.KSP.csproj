@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Rainbow Analytics plugin for Kerbal Space Program 1.12 (.NET Framework 4.7.2 on KSP's Mono).
+       Compiles against KSP 1.12.5's stripped assemblies (tests/run.sh downloads them, the same zip
+       KSPModdingLibs' build action uses); never shipped. Writes ../GameData/RainbowAnalytics/Plugins/
+       with the net472 build of the mod core beside it (Core/). -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>RainbowAnalytics.KSP</AssemblyName>
+    <RootNamespace>RainbowAnalytics.KSP</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <OutputPath>../GameData/RainbowAnalytics/Plugins/</OutputPath>
+    <KspManaged Condition="'$(KspManaged)' == ''">$(RainbowLoadersDir)ksp-1.12.5/</KspManaged>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/RainbowAnalytics.Mods.Ksp.csproj" />
+    <Reference Include="Assembly-CSharp" HintPath="$(KspManaged)Assembly-CSharp.dll" Private="false" />
+    <Reference Include="Assembly-CSharp-firstpass" HintPath="$(KspManaged)Assembly-CSharp-firstpass.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(KspManaged)UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(KspManaged)UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(KspManaged)UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(KspManaged)UnityEngine.AnimationModule.dll" Private="false" />
+    <Compile Remove="obj/**" />
+    <InternalsVisibleTo Include="RainbowAnalytics.KSP.Tests" />
+    <InternalsVisibleTo Include="KspE2E" />
+  </ItemGroup>
+</Project>

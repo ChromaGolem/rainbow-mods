@@ -11,7 +11,9 @@ repository's [docs/contract.md](../docs/contract.md); this folder is the C# side
 | BepInEx 5 plugin (Unity Mono games) | `bepinex/BepInEx5` + `bepinex/Shared` | Thunderstore, Nexus | `[BepInDependency("gg.rainbowanalytics")]` |
 | BepInEx 6 plugin (IL2CPP games, `BepInEx.Unity.IL2CPP`) | `bepinex/BepInEx6.IL2CPP` + `bepinex/Shared` | Thunderstore, Nexus | the same |
 | MelonLoader plugin (0.6.1+, Mono and IL2CPP in one dll) | `melonloader/` | Thunderstore, Nexus | reference `UserLibs/RainbowAnalytics.Mods.dll` |
-| SMAPI, RimWorld, tModLoader adapters | `smapi/`, `rimworld/`, `tmodloader/` (another branch) | their own sites | the same core API |
+| SMAPI, RimWorld, tModLoader adapters | `smapi/`, `rimworld/`, `tmodloader/` | their own sites | the same core API |
+| Bannerlord module | `bannerlord/` | Nexus, Steam Workshop | SubModule.xml DependedModule `RainbowAnalytics` |
+| KSP plugin (net472 core build in `ksp/Core`) | `ksp/` | CKAN, SpaceDock | reference `GameData/RainbowAnalytics/Plugins/RainbowAnalytics.Mods.dll` |
 
 `unity-shared/UnityHooks.cs` reaches Unity's `Application` (version, data folder, log, quitting) by
 reflection, so one dll works with Mono's real UnityEngine and with Il2CppInterop's generated one.

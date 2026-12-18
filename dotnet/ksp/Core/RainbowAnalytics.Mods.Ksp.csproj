@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The shared mod core (dotnet/core) built for .NET Framework 4.7.2 instead of netstandard2.0, for
+       Kerbal Space Program. KSP 1.12's Mono doesn't ship netstandard.dll, so a netstandard2.0 build could
+       fail to load there; this one names only mscorlib, System and System.Core, and tests/run.sh checks it
+       binds against KSP 1.12.5's own copies of those. Same assembly name and version as the NuGet package
+       authors compile against, so their mods bind to it unchanged. Same sources, nothing copied. -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <AssemblyName>RainbowAnalytics.Mods</AssemblyName>
+    <RootNamespace>RainbowAnalytics.Mods</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);RAINBOW_NO_HTTPCLIENT</DefineConstants>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RainbowCoreDir)*.cs" Exclude="$(RainbowCoreDir)RainbowAnalyticsInfo.cs" Link="Core\%(Filename)%(Extension)" />
+    <Compile Include="$(RainbowDotnetDir)DotnetPlatform.cs" Link="Dotnet\DotnetPlatform.cs" />
+    <Compile Include="../../core/*.cs" Link="Mods\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RainbowAnalytics.Mods.Tests" />
+  </ItemGroup>
+</Project>

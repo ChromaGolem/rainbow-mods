@@ -1,0 +1,16 @@
+{
+  "Mods": [
+    {
+      "Author": "Chroma Golem",
+      "Name": "Rainbow Analytics",
+      "Folder": "RainbowAnalytics",
+      "Version": "281474976710656",
+      "Description": "Error reports for mod authors. A library: on its own it sends nothing. Needs Script Extender and Native Mod Loader.",
+      "UUID": "3946839f-393b-44da-8a40-48334748a5b9",
+      "Created": "2026-12-18T00:00:00Z",
+      "Dependencies": [],
+      "Group": "3946839f-393b-44da-8a40-48334748a5b9"
+    }
+  ],
+  "MD5": ""
+}

@@ -27,7 +27,7 @@ test("GetMod returns the library; nothing is sent before the player says yes", f
   env.events.onUpdate(11)
   local events = env.sent()
   eq(events[1].category, "user")
-  eq(events[1].sdk_version, "rainbow-cet 0.1.0")
+  eq(events[1].sdk_version, "rainbow-cet 0.2.0")
   eq(events[1].loader, "cet")
   eq(events[1].loader_version, "1.35.1")
   eq(events[1].host_game_version, "2.51")
