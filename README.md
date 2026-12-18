@@ -19,6 +19,8 @@ library follows, and the wire protocol, are in [docs/contract.md](docs/contract.
 | [`dotnet/smapi/`](dotnet/smapi/README.md) | C# | SMAPI (Stardew Valley) | Nexus Mods, ModDrop |
 | [`dotnet/rimworld/`](dotnet/rimworld/README.md) | C# | RimWorld 1.5 to 1.7 | Steam Workshop |
 | [`dotnet/tmodloader/`](dotnet/tmodloader/README.md) | C# | tModLoader (Terraria) | Steam Workshop |
+| [`dotnet/bannerlord/`](dotnet/bannerlord/README.md) | C# | Mount & Blade II: Bannerlord 1.2.12 to 1.5.x | Nexus Mods, Steam Workshop |
+| [`dotnet/ksp/`](dotnet/ksp/README.md) | C# | Kerbal Space Program 1.12 | CKAN, SpaceDock, KSP Forum |
 | [`java/`](java/README.md) | Java | Fabric and NeoForge (Minecraft), Hytale (beta) | Modrinth, CurseForge |
 | [`lua/`](lua/README.md) | Lua | Steamodded (Balatro), Garry's Mod, Cyber Engine Tweaks (Cyberpunk 2077) | Thunderstore, Steam Workshop, Nexus Mods |
 | [`native-uploader/`](native-uploader/README.md) | Go + C | SKSE (Skyrim), F4SE (Fallout 4), RED4ext (Cyberpunk 2077) crash reporting | Nexus Mods |
@@ -36,6 +38,7 @@ Mod authors: add your mod on rainbowanalytics.gg (a mod is a game there), copy i
 docs/contract.md           shared rules + wire protocol
 dotnet/                    C# mod core (core/), BepInEx (bepinex/), MelonLoader (melonloader/),
                            SMAPI (smapi/), RimWorld (rimworld/), tModLoader (tmodloader/),
+                           Bannerlord (bannerlord/), KSP (ksp/),
                            tests/, package/ (store packages), vendor/ (shared client core)
 java/                      Gradle build: core/, fabric/, neoforge/, hytale/
 lua/                       core/rainbow_core.lua copied into steamodded/, gmod/, cet/ by build.sh
@@ -52,6 +55,7 @@ and .NET SDK also use; see [dotnet/vendor/README.md](dotnet/vendor/README.md) fo
 | --- | --- | --- |
 | C# core, BepInEx, MelonLoader | `dotnet/tests/run.sh` | .NET 8 SDK |
 | SMAPI, RimWorld, tModLoader | `dotnet/smapi/tests/run.sh`, `dotnet/rimworld/tests/run.sh`, `dotnet/tmodloader/tests/run.sh` | .NET 6 runtime, .NET 8 and 10 SDKs |
+| Bannerlord, KSP | `dotnet/bannerlord/tests/run.sh`, `dotnet/ksp/tests/run.sh` | .NET 8 SDK |
 | Java | `java/gradlew -p java :core:test`, then `-p java/fabric build` (and neoforge, hytale) | JDK 25 |
 | Lua | `lua/tests/run.sh` | LuaJIT (and Lua 5.1 if installed) |
 | Native | `cd native-uploader && go test ./... && plugin/test/run.sh /tmp/plugin-test` | Go, MinGW-w64 |
@@ -75,6 +79,7 @@ packages, tags the release and attaches the files players install.
 | --- | --- | --- | --- | --- |
 | C# core, BepInEx, MelonLoader | `dotnet/Directory.Build.props` (and the files `dotnet/tests/run.sh` checks) | `mods-dotnet-v*` | `dotnet-publish.yml` | `NUGET_API_KEY`; `THUNDERSTORE_TOKEN` + variable `THUNDERSTORE_TEAM` |
 | SMAPI, RimWorld, tModLoader | the same, plus each mod's manifest | `mods-csharp-v*` | `dotnet-adapters-release.yml` | `STEAM_CONFIG_VDF`, `STEAM_USERNAME`, `RIMWORLD_WORKSHOP_ID` (RimWorld Workshop) |
+| Bannerlord, KSP | `dotnet/Directory.Build.props`, Bannerlord `SubModule.xml` + `RainbowCommands.cs`, KSP `.version` | `bannerlord-v*`, `ksp-v*` (GitHub releases with the zips; CKAN reads `ksp-v`) | `dotnet-bannerlord-ksp-release.yml` | none (Nexus, Workshop, SpaceDock by hand) |
 | Lua | every place `lua/CHANGELOG.md` lists | `mods-lua-v*` | `lua-release.yml` | `THUNDERSTORE_TOKEN` (Balatro) |
 | Native | `native-uploader/internal/report/event.go` + `plugin/rainbow_plugin.c` | `native-uploader-v*` | `native-uploader-release.yml` | none (Nexus uploads are by hand) |
 | Java | `java/VERSION` + `Core.VERSION` | | CI artifact | Modrinth/CurseForge uploads are by hand for now (`java/LISTING.md`) |
