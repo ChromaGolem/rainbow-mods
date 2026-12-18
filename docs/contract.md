@@ -62,3 +62,10 @@ a few fields differ.
   keep queuing locally (bounded, oldest dropped).
 - **Errors** are `category: "error"` events with the attributed stack in `message`.
 - **Development runs** send `"environment": "development"`.
+
+## Relay stacks (Baldur's Gate 3, Hogwarts Legacy; lua/, Dec 18)
+- Script Extender (BG3) and UE4SS (Hogwarts Legacy) Lua can't make web requests. Their Lua packages write one request file per channel (`<channel>.request`) into a relay folder and read `<channel>.response`; Rainbow's native helper (lua/relay/rainbow_relay.c) does the POST. Format in `Core.file_relay` (lua/core/rainbow_core.lua).
+- The helper only sends to the server in its own settings file, at `/v2/<rbm_ key>/events`, refuses anything else (bad key, wrong length, not a JSON array), never sends one request id twice, and passes back status, Retry-After and the reply body.
+- BG3: `bin\NativeMods\RainbowAnalytics.dll` via Native Mod Loader (Andrew approved the requirement, Dec 18); relay folder `%LOCALAPPDATA%\Larian Studios\Baldur's Gate 3\Script Extender\RainbowAnalytics\relay\`. Hogwarts: `Mods\RainbowAnalytics\dlls\main.dll` (UE4SS C++ mod; `start_mod` returns no object), relay `Mods\RainbowAnalytics\relay\`.
+- Consent: notice mode, but nothing leaves the machine before the player has seen the one-time notice (BG3: SE IMGUI window; Hogwarts: the helper's Windows message box). Then automatic, with an off switch.
+- host_game keys: `baldurs-gate-3` (loader `bg3se`), `hogwarts-legacy` (loader `ue4ss`). sdk_version `rainbow-bg3 X.Y.Z`, `rainbow-ue4ss X.Y.Z`.

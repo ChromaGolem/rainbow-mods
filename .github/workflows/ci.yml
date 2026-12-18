@@ -157,9 +157,11 @@ jobs:
         run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" dotnet/tmodloader/tests/e2e.sh
 
   lua:
-    # The Lua mod libraries (Steamodded, Garry's Mod, Cyber Engine Tweaks): the core under LuaJIT and
-    # Lua 5.1, each adapter against a fake of its loader's API, versions in step, then each adapter
-    # with real HTTP through the collector. None of this runs inside the games themselves.
+    # The Lua mod libraries (Steamodded, Garry's Mod, Cyber Engine Tweaks, Script Extender for BG3,
+    # UE4SS for Hogwarts Legacy): the core under LuaJIT, Lua 5.1 and 5.4, each adapter against a fake
+    # of its loader's API, the native relay helper (test build here, Windows dlls in
+    # lua_relay_windows), versions in step, then each adapter with real HTTP through the collector
+    # (BG3 and UE4SS through the relay helper). None of this runs inside the games themselves.
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -178,12 +180,20 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y luajit lua5.1
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y luajit lua5.1 lua5.4 gcc-mingw-w64-x86-64
 
       - uses: actions/checkout@v7
 
       - name: Unit tests
         run: lua/tests/run.sh
+
+      - name: Build the relay dlls (BG3 NativeMods, UE4SS) for the Windows job
+        run: lua/relay/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lua-relay
+          path: lua/relay/out/
 
       - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
         if: env.APP_TOKEN != ''
@@ -404,3 +414,52 @@ jobs:
             & "$t/harness.exe" $l "$t/$l/RainbowAnalytics.dll"
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
+
+  lua_relay_windows:
+    # The relay dlls on Windows: loaded the way Native Mod Loader and UE4SS load them, each sends a
+    # request file through WinHTTP to a local server and writes the answer. Not a run inside the games.
+    needs: lua
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: lua-relay
+          path: relay-out
+      - name: Load each dll and send through it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $work = "$env:RUNNER_TEMP\relay"
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $server = Start-Process python -ArgumentList "-I", "lua\tests\relay_server.py", "$work\port", "$work\log" -PassThru
+          for ($i = 0; $i -lt 50 -and -not (Test-Path "$work\port"); $i++) { Start-Sleep -Milliseconds 100 }
+          $port = Get-Content "$work\port"
+          $key = "rbm_" + ("a" * 32)
+          $body = '[{"category":"design","event_id":"x"}]'
+          function Request($path, $id) {
+            $text = "RAINBOW-RELAY 1`nid: $id`nkey: $key`nlength: $($body.Length)`n`n$body"
+            [IO.File]::WriteAllText($path, $text)
+          }
+          # UE4SS: <game>\Mods\RainbowAnalytics\{dlls\main.dll, settings.ini, relay\}
+          $mod = "$work\game\Mods\RainbowAnalytics"
+          New-Item -ItemType Directory -Force "$mod\dlls", "$mod\relay" | Out-Null
+          Copy-Item relay-out\ue4ss\main.dll "$mod\dlls\main.dll"
+          Set-Content "$mod\settings.ini" "[Rainbow]`nServer=http://127.0.0.1:$port"
+          Set-Content "$mod\relay\consent.txt" "on"
+          Request "$mod\relay\ue4ss-Test.request" "1"
+          relay-out\relay-harness.exe ue4ss "$mod\dlls\main.dll" "$mod\relay\ue4ss-Test.response"
+          if ($LASTEXITCODE -ne 0) { throw "ue4ss dll" }
+          if (-not (Test-Path "$mod\relay\host.txt")) { throw "no host.txt" }
+          # BG3: bin\NativeMods\RainbowAnalytics.{dll,ini}; relay in the Script Extender folder
+          $native = "$work\bg3\bin\NativeMods"
+          New-Item -ItemType Directory -Force $native | Out-Null
+          Copy-Item relay-out\bg3\RainbowAnalytics.dll $native
+          Set-Content "$native\RainbowAnalytics.ini" "[Rainbow]`nServer=http://127.0.0.1:$port"
+          $relay = "$env:LOCALAPPDATA\Larian Studios\Baldur's Gate 3\Script Extender\RainbowAnalytics\relay"
+          New-Item -ItemType Directory -Force $relay | Out-Null
+          Request "$relay\bg3-client.request" "1"
+          relay-out\relay-harness.exe bg3 "$native\RainbowAnalytics.dll" "$relay\bg3-client.response"
+          if ($LASTEXITCODE -ne 0) { throw "bg3 dll" }
+          if ((Get-Content "$work\log" | Measure-Object -Line).Lines -ne 2) { throw "expected 2 requests at the server: $(Get-Content "$work\log")" }
+          Stop-Process $server

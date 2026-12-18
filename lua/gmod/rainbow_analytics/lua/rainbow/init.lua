@@ -25,7 +25,7 @@ Source: lua/gmod in https://github.com/ChromaGolem/rainbow-mods (MIT)
 
 if Rainbow and Rainbow._loaded then return Rainbow end
 
-local VERSION = "0.1.0"
+local VERSION = "0.2.0"
 local REALM = SERVER and "server" or "client"
 local DIR = "rainbow"
 local NET_CLIENT_ERROR = "rainbow_client_error"

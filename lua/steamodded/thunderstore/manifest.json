@@ -1,6 +1,6 @@
 {
   "name": "RainbowAnalytics",
-  "version_number": "0.1.0",
+  "version_number": "0.2.0",
   "website_url": "https://rainbowanalytics.gg/guides/steamodded-quick-start",
   "description": "Crash reports for Balatro mod authors. Sends nothing on its own: mods that depend on it report their own crashes to their own authors.",
   "dependencies": []

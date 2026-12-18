@@ -15,7 +15,7 @@
 --- Guide: https://rainbowanalytics.gg/guides/steamodded-quick-start
 --- Source: lua/steamodded in https://github.com/ChromaGolem/rainbow-mods (MIT)
 
-local VERSION = "0.1.0"
+local VERSION = "0.2.0"
 local this_mod = SMODS.current_mod
 local Core = assert(SMODS.load_file("rainbow_core.lua"))()
 
