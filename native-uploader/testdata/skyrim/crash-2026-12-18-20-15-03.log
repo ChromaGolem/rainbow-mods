@@ -1,0 +1,61 @@
+Skyrim SSE v1.6.1170
+CrashLoggerSSE v1-15-0-0 Oct 12 2024 10:00:00
+
+Unhandled exception "EXCEPTION_ACCESS_VIOLATION" at 0x7FFB1A2B3C4D FrostfallTweaks.dll+0013C4D	mov rax, [rcx+0x10]
+
+SYSTEM SPECS:
+	OS: Microsoft Windows 11 Pro v10.0.22631
+	CPU: AuthenticAMD AMD Ryzen 7 5800X 8-Core Processor
+	GPU #1: Nvidia GA104 [GeForce RTX 3070]
+	GPU #2: Microsoft Basic Render Driver
+	PHYSICAL MEMORY: 14.20 GB/31.93 GB
+	GPU MEMORY: 4.10/7.85 GB
+
+PROBABLE CALL STACK:
+	[ 0] 0x7FFB1A2B3C4D FrostfallTweaks.dll+0013C4D
+	[ 1] 0x7FFB1A2B1000 FrostfallTweaks.dll+0011000
+	[ 2] 0x7FF620A88F74 SkyrimSE.exe+0CD8F74 -> 68617+0x34	add rbx, 0x08
+	[ 3] 0x7FF620482327 SkyrimSE.exe+06D2327 -> 39039+0x207	jmp 0x00007FF620482154
+	[ 4] 0x7FFD25E5257D KERNEL32.DLL+001257D
+	[ 5] 0x7FFD2800AF28    ntdll.dll+005AF28
+
+POSSIBLE RELEVANT OBJECTS:
+	RBX 0x1BEFB647200      (Actor*)
+		Name: "Lydia"
+		File: "Skyrim.esm"
+		Modified by: Skyrim.esm -> Update.esm -> Hearthfire Warmth.esp
+
+REGISTERS:
+	RAX 0x0                (size_t) [0]
+	RCX 0x1BEFB647200      (Actor*)
+		File: "Skyrim.esm"
+		Modified by: Skyrim.esm -> Hearthfire Warmth.esp
+	RDX 0x7FFB1A2B0000     (void* -> FrostfallTweaks.dll+0010000	push rbx)
+
+STACK:
+	[RSP+0  ] 0x1BEFB647200      (Actor*)
+	[RSP+8  ] 0x7FFB1A2B1000     (void* -> FrostfallTweaks.dll+0011000	call [rax+0x08])
+	[RSP+10 ] 0x7FF620A88F74     (void* -> SkyrimSE.exe+0CD8F74	add rbx, 0x08)
+	[RSP+18 ] 0x7FFB2C000100     (void* -> po3_Tweaks.dll+0000100	ret)
+	[RSP+20 ] 0x22C4179B1D0      (TESObjectCELL*)
+		File: "Riverwood Expanded.esp"
+		Form ID: 0x0000DF88
+
+MODULES:
+	SkyrimSE.exe                                     0x7FF61FDB0000
+	FrostfallTweaks.dll                              0x7FFB1A2A0000
+	po3_Tweaks.dll                                   0x7FFB2C000000
+
+SKSE PLUGINS:
+	FrostfallTweaks.dll v2.1.0
+	po3_Tweaks.dll v1.9
+	SSEEngineFixes.dll
+
+PLUGINS:
+	Light: 1	Regular: 5	Total: 6
+	[ 0]     Skyrim.esm
+	[ 1]     Update.esm
+	[ 2]     Dawnguard.esm
+	[ 3]     Hearthfire Warmth.esp
+	[ 4]     Riverwood Expanded.esp
+	[FE:000] Lantern Tweaks.esl

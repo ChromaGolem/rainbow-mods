@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The "Rainbow Analytics" SMAPI mod: the one shared library that every Stardew Valley mod using
+       Rainbow depends on. It holds the player's switches, the notice, the install id and the queue,
+       and decides which mod an error belongs to. Players install it like any other SMAPI mod (unzip
+       into Mods/); mod authors list it as a dependency in manifest.json.
+
+       Builds without the game: it compiles against StardewModdingAPI.dll and 0Harmony.dll only, and
+       reaches the few game types it needs (dialogue boxes, Game1.version) by reflection. Point
+       SmapiPath at a folder with those two files: your game folder after installing SMAPI, or
+       tests/run.sh downloads SMAPI's release and uses its files. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>RainbowAnalytics.Smapi</AssemblyName>
+    <RootNamespace>RainbowAnalytics.Smapi</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Version>0.1.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- nexus (default): ask before sending, as Nexus Mods requires until its staff approve the mod.
+         moddrop / curseforge / github: one-time notice, crash reports on. -->
+    <RainbowDistribution Condition="'$(RainbowDistribution)' == ''">nexus</RainbowDistribution>
+    <DefineConstants Condition="'$(RainbowDistribution)' != 'nexus'">$(DefineConstants);RAINBOW_NOTICE_DEFAULT</DefineConstants>
+    <SmapiPath Condition="'$(SmapiPath)' == '' and '$(GamePath)' != ''">$(GamePath)</SmapiPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="StardewModdingAPI" HintPath="$(SmapiPath)/StardewModdingAPI.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(SmapiPath)/smapi-internal/0Harmony.dll" Private="false" />
+    <Reference Include="SMAPI.Toolkit.CoreInterfaces" HintPath="$(SmapiPath)/smapi-internal/SMAPI.Toolkit.CoreInterfaces.dll" Private="false" />
+    <ProjectReference Include="../../core/RainbowAnalytics.Mods.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RainbowAnalytics.Smapi.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="i18n/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- dotnet build -p:SmapiPath=... -p:PackageMod=true writes "Rainbow Analytics 0.1.0.zip" (the
+       file uploaded to Nexus Mods / ModDrop): one "Rainbow Analytics" folder, as SMAPI mods ship. -->
+  <Target Name="PackageMod" AfterTargets="Build" Condition="'$(PackageMod)' == 'true'">
+    <PropertyGroup>
+      <ModStage>$(BaseIntermediateOutputPath)package/Rainbow Analytics</ModStage>
+      <ModZip>$(OutDir)Rainbow Analytics $(Version).zip</ModZip>
+    </PropertyGroup>
+    <RemoveDir Directories="$(BaseIntermediateOutputPath)package" />
+    <Copy SourceFiles="$(OutDir)RainbowAnalytics.Smapi.dll;$(OutDir)RainbowAnalytics.Smapi.pdb;$(OutDir)RainbowAnalytics.Mods.dll;$(OutDir)RainbowAnalytics.Mods.pdb;$(OutDir)RainbowAnalytics.Mods.xml;$(OutDir)manifest.json" DestinationFolder="$(ModStage)" />
+    <Copy SourceFiles="@(None->'$(OutDir)%(Identity)')" Condition="'%(Extension)' == '.json' and $([System.String]::Copy('%(Identity)').StartsWith('i18n'))" DestinationFolder="$(ModStage)/i18n" />
+    <Delete Files="$(ModZip)" />
+    <ZipDirectory SourceDirectory="$(BaseIntermediateOutputPath)package" DestinationFile="$(ModZip)" />
+  </Target>
+</Project>

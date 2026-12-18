@@ -1,0 +1,14 @@
+{
+  "_comment": "Thunderstore communities the packages go to, and each community's loader package (its own BepInExPack or MelonLoader). verified: false entries are skipped by the publish workflow until someone checks the dependency string on the community's page.",
+  "bepinex5": [
+    { "community": "lethal-company", "dependency": "BepInEx-BepInExPack-5.4.2100", "verified": true },
+    { "community": "repo", "dependency": "BepInEx-BepInExPack-5.4.2100", "verified": false },
+    { "community": "riskofrain2", "dependency": "bbepis-BepInExPack-5.4.2113", "verified": true },
+    { "community": "valheim", "dependency": "denikson-BepInExPack_Valheim-5.4.2202", "verified": true },
+    { "community": "peak", "dependency": "BepInEx-BepInExPack_PEAK-5.4.2403", "verified": false },
+    { "community": "hollow-knight-silksong", "dependency": "BepInEx-BepInExPack_Silksong-5.4.2304", "verified": false }
+  ],
+  "melonloader": [
+    { "community": "schedule-i", "dependency": "LavaGang-MelonLoader-0.7.0", "verified": false }
+  ]
+}

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Rainbow Analytics plugin for MelonLoader 0.6.1+ (Schedule I and other Unity games, Mono and IL2CPP).
+       One netstandard2.0 dll for both: Plugins/RainbowAnalytics.MelonLoader.dll + UserLibs/RainbowAnalytics.Mods.dll.
+       MelonLoader is a compile-only reference (its oldest supported build, so newer ones bind too). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>RainbowAnalytics.MelonLoader</AssemblyName>
+    <RootNamespace>RainbowAnalytics.Mods.MelonLoader</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+    <DefineConstants Condition="'$(RainbowAskDefault)' == 'true'">$(DefineConstants);RAINBOW_ASK_DEFAULT</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../unity-shared/*.cs" Link="Unity\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../core/RainbowAnalytics.Mods.csproj" />
+    <PackageReference Include="LavaGang.MelonLoader" Version="0.6.1" GeneratePathProperty="true" ExcludeAssets="all" PrivateAssets="all" NoWarn="NU1701" />
+    <!-- The net35 build: what Mono games load; the net6 build has the same API for IL2CPP games -->
+    <Reference Include="MelonLoader" HintPath="$(PkgLavaGang_MelonLoader)/lib/net35/MelonLoader.dll" Private="false" />
+  </ItemGroup>
+</Project>

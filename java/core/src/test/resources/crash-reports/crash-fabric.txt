@@ -1,0 +1,38 @@
+---- Minecraft Crash Report ----
+// Shall we play a game?
+
+Time: 2026-12-18 10:00:00
+Description: Ticking entity
+
+java.lang.NullPointerException: Cannot invoke "net.minecraft.world.entity.Entity.getX()" because "target" is null
+	at knot//com.example.mod.ai.FollowGoal.tick(FollowGoal.java:42)
+	at knot//net.minecraft.world.entity.Mob.handler$zzb000$examplemod$onTick(Mob.java:1043)
+	at knot//net.minecraft.world.entity.Mob.tick(Mob.java:300)
+	at knot//net.minecraft.server.level.ServerLevel.tickNonPassenger(ServerLevel.java:812)
+
+
+A detailed walkthrough of the error, its code path and all known details is as follows:
+---------------------------------------------------------------------------------------
+
+-- Head --
+Thread: Server thread
+Stacktrace:
+	at knot//com.example.mod.ai.FollowGoal.tick(FollowGoal.java:42)
+Mixins in Stacktrace:
+	net.minecraft.world.entity.Mob:
+		examplemod.mixins.json:MobMixin (from mod examplemod)
+
+-- Entity being ticked --
+Details:
+	Entity Type: minecraft:wolf
+	Entity Name: Rex
+
+-- System Details --
+Details:
+	Minecraft Version: 26.4
+	Minecraft Version ID: 26.4
+	Java Version: 25.0.1, Eclipse Adoptium
+	Fabric Mods: 
+		examplemod: Example Mod 1.2.0
+		sodium: Sodium 0.8.0+mc26.4
+	Launched Version: fabric-loader-0.20.1-26.4

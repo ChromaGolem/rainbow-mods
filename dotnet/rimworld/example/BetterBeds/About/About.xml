@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ModMetaData>
+  <name>Better Beds (Rainbow example)</name>
+  <author>You</author>
+  <packageId>YourName.BetterBeds</packageId>
+  <modVersion>1.0.0</modVersion>
+  <supportedVersions>
+    <li>1.6</li>
+  </supportedVersions>
+  <modDependencies>
+    <li>
+      <packageId>ChromaGolem.RainbowAnalytics</packageId>
+      <displayName>Rainbow Analytics</displayName>
+      <steamWorkshopUrl>steam://url/CommunityFilePage/RAINBOW_WORKSHOP_ID</steamWorkshopUrl>
+    </li>
+  </modDependencies>
+  <loadAfter>
+    <li>ChromaGolem.RainbowAnalytics</li>
+  </loadAfter>
+  <description>Shows how a mod uses Rainbow Analytics.</description>
+</ModMetaData>

@@ -1,0 +1,13 @@
+{
+  "Name": "Better Kegs (Rainbow example)",
+  "Author": "You",
+  "Version": "1.0.0",
+  "Description": "Shows how a mod uses Rainbow Analytics.",
+  "UniqueID": "YourName.BetterKegs",
+  "EntryDll": "ExampleRainbowMod.dll",
+  "MinimumApiVersion": "4.0.0",
+  "Dependencies": [
+    { "UniqueID": "ChromaGolem.RainbowAnalytics", "IsRequired": false }
+  ],
+  "UpdateKeys": []
+}

@@ -1,0 +1,10 @@
+displayName = Rainbow Analytics
+author = Chroma Golem
+version = 0.1.0
+homepage = https://rainbowanalytics.gg/mods/terraria
+# Not required on both sides: a server or client without it plays normally with one that has it.
+side = NoSync
+dllReferences = RainbowAnalytics.Mods
+hideCode = false
+hideResources = false
+includeSource = true

@@ -1,0 +1,89 @@
+# Publishes the C# mod libraries (dotnet/) when dotnet/Directory.Build.props' <Version> changes on
+# main, and tags mods-dotnet-v<version>. Bump it with core/RainbowAnalyticsInfo.cs, the two plugin
+# version consts and CHANGELOG.md (tests/run.sh checks). Every step is gated on a secret, so without
+# them this only builds the packages and keeps them as the run's artifact:
+#   NUGET_API_KEY        pushes RainbowAnalytics.Mods (what mod authors compile against) to nuget.org
+#   THUNDERSTORE_TOKEN   a Thunderstore service account token for the team named by the
+#                        THUNDERSTORE_TEAM repository variable; uploads one package per community in
+#                        dotnet/package/communities.json marked verified: true
+# Nexus Mods has no upload API for this: upload the run's nexus/*.zip by hand (see dotnet/README.md).
+name: Mod libraries (C#) publish
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ dotnet/Directory.Build.props ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build, test and package
+        run: OUT="$RUNNER_TEMP/mods" dotnet/tests/run.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-library-packages
+          path: ${{ runner.temp }}/mods/**
+
+      - name: Push the author package to nuget.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if [ -z "$NUGET_API_KEY" ]; then
+            echo "::warning::NUGET_API_KEY isn't set: RainbowAnalytics.Mods was built but not published."
+            exit 0
+          fi
+          dotnet nuget push "$RUNNER_TEMP/mods/nuget/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Upload to Thunderstore
+        env:
+          THUNDERSTORE_TOKEN: ${{ secrets.THUNDERSTORE_TOKEN }}
+          THUNDERSTORE_TEAM: ${{ vars.THUNDERSTORE_TEAM }}
+        run: |
+          if [ -z "$THUNDERSTORE_TOKEN" ] || [ -z "$THUNDERSTORE_TEAM" ]; then
+            echo "::warning::THUNDERSTORE_TOKEN or THUNDERSTORE_TEAM isn't set: Thunderstore packages were built but not uploaded."
+            exit 0
+          fi
+          dotnet tool install -g tcli
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' dotnet/Directory.Build.props)
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); [print(c["community"]) for k in ("bepinex5","melonloader") for c in d[k] if c["verified"]]' \
+            dotnet/package/communities.json | while read -r community; do
+            cat > "$RUNNER_TEMP/thunderstore.toml" <<TOML
+          [config]
+          schemaVersion = "0.0.1"
+          [package]
+          namespace = "$THUNDERSTORE_TEAM"
+          name = "RainbowAnalytics"
+          versionNumber = "$version"
+          [publish]
+          repository = "https://thunderstore.io"
+          communities = [ "$community" ]
+          [publish.categories]
+          $community = [ "libraries" ]
+          TOML
+            echo "Uploading to $community"
+            tcli publish --config-path "$RUNNER_TEMP/thunderstore.toml" --file "$RUNNER_TEMP/mods/thunderstore/$community.zip" --token "$THUNDERSTORE_TOKEN" || echo "::warning::Upload to $community failed (already published, or the category name differs there)."
+          done
+
+      - name: Tag the version if it's new
+        if: github.ref == 'refs/heads/main'
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' dotnet/Directory.Build.props)
+          tag="mods-dotnet-v${version}"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
+            echo "${tag} already exists"
+          else
+            git tag "${tag}"
+            git push origin "${tag}"
+          fi

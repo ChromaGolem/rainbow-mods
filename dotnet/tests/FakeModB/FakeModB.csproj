@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A second mod for the core's tests, in its own assembly like a real one. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Version>2.0.1</Version>
+    <Optimize>false</Optimize>
+  </PropertyGroup>
+</Project>

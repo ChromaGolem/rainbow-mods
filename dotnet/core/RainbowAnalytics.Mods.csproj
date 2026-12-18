@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- RainbowAnalytics.Mods: the loader-free core every C# mod library (BepInEx, MelonLoader, SMAPI,
+       RimWorld, tModLoader) ships inside its one shared library mod. No Unity or loader references:
+       each adapter project implements IRainbowModHost and calls RainbowModCore.Start. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <AssemblyName>RainbowAnalytics.Mods</AssemblyName>
+    <RootNamespace>RainbowAnalytics.Mods</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- DotnetPlatform.cs without its HttpClient transport, so nothing here names System.Net.Http -->
+    <DefineConstants>$(DefineConstants);RAINBOW_NO_HTTPCLIENT</DefineConstants>
+    <!-- NuGet "RainbowAnalytics.Mods": what mod authors compile against. The library mod ships the dll;
+         authors reference it with ExcludeAssets="runtime" and never ship their own copy. -->
+    <PackageId>RainbowAnalytics.Mods</PackageId>
+    <Description>Error reports and analytics for game mods (BepInEx, MelonLoader, SMAPI, RimWorld, tModLoader) from Rainbow Analytics. Compile against this; players get the dll from the Rainbow Analytics library mod your mod depends on.</Description>
+    <PackageTags>modding bepinex melonloader smapi rimworld tmodloader harmony crash-reporting analytics</PackageTags>
+    <PackageProjectUrl>https://rainbowanalytics.gg/mods</PackageProjectUrl>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseFile>LICENSE.md</PackageLicenseFile>
+    <RepositoryUrl>https://github.com/ChromaGolem/rainbow-mods</RepositoryUrl>
+    <DevelopmentDependency>true</DevelopmentDependency>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The shared client, compiled as is; only its version file is swapped for ours -->
+    <Compile Include="$(RainbowCoreDir)*.cs" Exclude="$(RainbowCoreDir)RainbowAnalyticsInfo.cs" Link="Core\%(Filename)%(Extension)" />
+    <!-- FileStore, DotnetLog and the device details from the .NET SDK (not its HttpTransport: see RAINBOW_NO_HTTPCLIENT) -->
+    <Compile Include="$(RainbowDotnetDir)DotnetPlatform.cs" Link="Dotnet\DotnetPlatform.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../package/icon.png" Pack="true" PackagePath="" Visible="false" />
+    <None Include="../package/README.md" Pack="true" PackagePath="" Visible="false" />
+    <None Include="../LICENSE.md" Pack="true" PackagePath="" Visible="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RainbowAnalytics.Mods.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The standard tModLoader mod project, for your IDE. tModLoader builds the mod itself (Workshop >
+     Develop Mods > Build, or tests/run.sh headless). lib/RainbowAnalytics.Mods.dll is the shared C#
+     mod core, built from dotnet/core by tests/run.sh (build.txt dllReferences). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\tModLoader.targets" />
+  <PropertyGroup>
+    <AssemblyName>RainbowAnalytics</AssemblyName>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="lib/RainbowAnalytics.Mods.dll" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,6 @@
+{
+  "title": "Rainbow Analytics",
+  "type": "tool",
+  "tags": ["build", "fun"],
+  "ignore": ["*.md", "*.psd", "*.vcproj", "*.svn*", "tests/*"]
+}

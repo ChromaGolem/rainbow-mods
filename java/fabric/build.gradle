@@ -1,0 +1,50 @@
+// The Rainbow Analytics library mod for Fabric. The shared core (../core) is compiled into this jar,
+// so players install one mod and every mod that uses Rainbow shares it.
+plugins {
+    // Minecraft 26.1+ ships unobfuscated: the non-remapping Loom plugin and Mojang's names
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = "${file('../VERSION').text.trim()}+fabric"
+group = 'gg.rainbowanalytics'
+base { archivesName = 'rainbow-analytics' }
+
+sourceSets.main.java.srcDir '../core/src/main/java'
+
+repositories { }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    // Only the screen events are used (for the title-screen notice); Fabric API stays optional for players
+    compileOnly fabricApi.module('fabric-screen-api-v1', fabric_api_version)
+    localRuntime "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+
+java {
+    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    from(rootProject.file('../LICENSE.md')) { rename { 'LICENSE_rainbow_analytics.md' } }
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifactId = 'rainbow-analytics-fabric'
+            from components.java
+        }
+    }
+}

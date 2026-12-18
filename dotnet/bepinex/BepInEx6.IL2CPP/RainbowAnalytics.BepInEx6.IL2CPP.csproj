@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Rainbow Analytics plugin for BepInEx 6 on IL2CPP games (BepInEx.Unity.IL2CPP, where plugins run on
+       .NET 6). Ships as RainbowAnalytics.BepInEx.dll + RainbowAnalytics.Mods.dll in BepInEx/plugins/RainbowAnalytics.
+       BepInEx is a compile-only reference; Unity is reached by reflection (its interop dlls are made per game). -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>RainbowAnalytics.BepInEx</AssemblyName>
+    <RootNamespace>RainbowAnalytics.Mods.BepInEx</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IsPackable>false</IsPackable>
+    <DefineConstants>$(DefineConstants);BEPINEX6</DefineConstants>
+    <DefineConstants Condition="'$(RainbowAskDefault)' == 'true'">$(DefineConstants);RAINBOW_ASK_DEFAULT</DefineConstants>
+    <!-- .NET 6 is out of support, but it is what BepInEx 6's IL2CPP runtime runs -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../Shared/*.cs" Link="Shared\%(Filename)%(Extension)" />
+    <Compile Include="../../unity-shared/*.cs" Link="Unity\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../core/RainbowAnalytics.Mods.csproj" />
+    <Reference Include="BepInEx.Core" HintPath="$(RainbowLoadersDir)bepinex6-il2cpp/BepInEx.Core.dll" Private="false" />
+    <Reference Include="BepInEx.Unity.IL2CPP" HintPath="$(RainbowLoadersDir)bepinex6-il2cpp/BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="BepInEx.Unity.Common" HintPath="$(RainbowLoadersDir)bepinex6-il2cpp/BepInEx.Unity.Common.dll" Private="false" />
+    <Reference Include="SemanticVersioning" HintPath="$(RainbowLoadersDir)bepinex6-il2cpp/SemanticVersioning.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Runtime" HintPath="$(RainbowLoadersDir)bepinex6-il2cpp/Il2CppInterop.Runtime.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,4 @@
+displayName = Rainbow E2E (direct)
+author = Rainbow tests
+version = 2.0.0
+modReferences = RainbowAnalytics

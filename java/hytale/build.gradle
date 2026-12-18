@@ -1,0 +1,35 @@
+// The Rainbow Analytics plugin for Hytale servers. The shared core (../core) is compiled into this jar.
+plugins {
+    id 'java'
+}
+
+version = file('../VERSION').text.trim()
+group = 'gg.rainbowanalytics'
+base { archivesName = 'rainbow-analytics-hytale' }
+
+sourceSets.main.java.srcDir '../core/src/main/java'
+
+repositories { mavenCentral() }
+
+dependencies {
+    if (project.hasProperty('hytaleServerJar')) {
+        compileOnly files(project.property('hytaleServerJar'))
+    } else {
+        compileOnly project(':stubs')
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('manifest.json') { expand 'version': project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // Hytale servers run on Java 25; 21 bytecode keeps the jar loadable on any of them
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+jar {
+    from(rootProject.file('../LICENSE.md')) { rename { 'LICENSE_rainbow_analytics.md' } }
+}

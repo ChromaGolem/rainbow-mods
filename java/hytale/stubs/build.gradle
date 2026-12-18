@@ -1,0 +1,5 @@
+// Compile-only stand-ins for the few HytaleServer.jar classes the plugin calls. HytaleServer.jar
+// isn't on a public Maven repository, so CI compiles against these; build with
+// -PhytaleServerJar=/path/to/HytaleServer.jar to compile against the real server instead.
+plugins { id 'java-library' }
+tasks.withType(JavaCompile).configureEach { options.release = 21 }

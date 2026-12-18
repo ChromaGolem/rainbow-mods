@@ -1,0 +1,99 @@
+name: Mod libraries release (SMAPI, RimWorld, tModLoader)
+
+# Builds the files players install, on every change to these mods on main (and by hand):
+#   - Rainbow Analytics <version>.zip for Nexus Mods (asks first) and -moddrop.zip (notice), SMAPI
+#   - RainbowAnalytics-rimworld-<version>.zip, the Workshop folder with 1.5/1.6/1.7 assemblies
+#   - RainbowAnalytics.tmod, built by real tModLoader
+# and keeps them as the run's artifacts. Nexus and tModLoader's Workshop have no upload API we can
+# use from CI: upload those by hand (dotnet/*/LISTING.md). RimWorld goes to the Steam Workshop
+# here only when the STEAM_CONFIG_VDF (a logged-in steamcmd config.vdf, base64) and
+# RIMWORLD_WORKSHOP_ID secrets exist; without them this job only builds.
+# Bump the version in dotnet/Directory.Build.props, smapi manifest.json, rimworld About.xml and
+# tmodloader build.txt together (the tests check); a new version is tagged mods-csharp-v<version>.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "dotnet/core/**"
+      - "dotnet/smapi/**"
+      - "dotnet/rimworld/**"
+      - "dotnet/tmodloader/**"
+      - "dotnet/Directory.Build.props"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+            10.0.x
+
+      - name: Build and test
+        run: |
+          dotnet/smapi/tests/run.sh
+          dotnet/rimworld/tests/run.sh
+          dotnet/tmodloader/tests/run.sh
+
+      - name: Collect the files players install
+        id: files
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' dotnet/Directory.Build.props)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          out="$RUNNER_TEMP/release" && mkdir -p "$out"
+          cp "dotnet/smapi/RainbowAnalytics/bin/Release/Rainbow Analytics $version.zip" "$out/"
+          # The same mod with the notice default, for ModDrop and CurseForge (rebuilt in place)
+          dotnet build dotnet/smapi/RainbowAnalytics -c Release -nologo -v quiet --no-incremental \
+            -p:SmapiPath="$PWD/dotnet/.cache/smapi-4.5.2" -p:RainbowDistribution=moddrop -p:PackageMod=true
+          cp "dotnet/smapi/RainbowAnalytics/bin/Release/Rainbow Analytics $version.zip" "$out/Rainbow Analytics $version-moddrop.zip"
+          (cd dotnet/rimworld && zip -qr "$out/RainbowAnalytics-rimworld-$version.zip" RainbowAnalytics)
+          cp "$(find dotnet/.cache/tml-save -name RainbowAnalytics.tmod | head -1)" "$out/"
+          ls -la "$out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainbow-mods-csharp-${{ steps.files.outputs.version }}
+          path: ${{ runner.temp }}/release
+
+      - name: Upload RimWorld to the Steam Workshop
+        env:
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+          RIMWORLD_WORKSHOP_ID: ${{ secrets.RIMWORLD_WORKSHOP_ID }}
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+        if: env.STEAM_CONFIG_VDF != '' && env.RIMWORLD_WORKSHOP_ID != ''
+        run: |
+          sudo add-apt-repository -y multiverse && sudo dpkg --add-architecture i386 && sudo apt-get update
+          echo steam steam/question select "I AGREE" | sudo debconf-set-selections
+          sudo apt-get install -y steamcmd
+          mkdir -p ~/Steam/config && echo "$STEAM_CONFIG_VDF" | base64 -d > ~/Steam/config/config.vdf
+          cat > "$RUNNER_TEMP/rimworld.vdf" <<VDF
+          "workshopitem"
+          {
+            "appid" "294100"
+            "publishedfileid" "$RIMWORLD_WORKSHOP_ID"
+            "contentfolder" "$PWD/dotnet/rimworld/RainbowAnalytics"
+            "changenote" "Rainbow Analytics ${{ steps.files.outputs.version }}"
+          }
+          VDF
+          /usr/games/steamcmd +login "$STEAM_USERNAME" +workshop_build_item "$RUNNER_TEMP/rimworld.vdf" +quit
+
+      - name: Tag the version if it's new
+        run: |
+          tag="mods-csharp-v${{ steps.files.outputs.version }}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists"
+          else
+            git tag "$tag" && git push origin "$tag"
+          fi

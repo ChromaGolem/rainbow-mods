@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The "Rainbow Analytics" RimWorld mod's assembly. Builds once per RimWorld version against
+       Krafs.Rimworld.Ref (the game's public API as reference assemblies, so no game install needed):
+         dotnet build -c Release -p:RimWorldVersion=1.6
+       writes ../RainbowAnalytics/1.6/Assemblies/, which loadFolders.xml picks for RimWorld 1.6.
+       tests/run.sh builds every supported version. No Harmony: errors come from Unity's log callback. -->
+  <PropertyGroup>
+    <!-- RimWorld 1.5 and 1.6 run on Unity's Mono (.NET Framework 4.7.2); 1.7 on .NET 10. -->
+    <TargetFramework>net472</TargetFramework>
+    <TargetFramework Condition="'$(RimWorldVersion)' == '1.7'">net10.0</TargetFramework>
+    <AssemblyName>RainbowAnalytics.RimWorld</AssemblyName>
+    <RootNamespace>RainbowAnalytics.RimWorld</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <Version>0.1.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>../RainbowAnalytics/$(RimWorldVersion)/Assemblies/</OutputPath>
+    <!-- steam (default): one-time notice, crash reports on. nexus: ask before sending. -->
+    <RainbowDistribution Condition="'$(RainbowDistribution)' == ''">steam</RainbowDistribution>
+    <DefineConstants Condition="'$(RainbowDistribution)' == 'nexus'">$(DefineConstants);RAINBOW_ASK_DEFAULT</DefineConstants>
+    <RimWorldRef Condition="'$(RimWorldVersion)' == '1.5'">1.5.4409</RimWorldRef>
+    <RimWorldRef Condition="'$(RimWorldVersion)' == '1.6'">1.6.4871</RimWorldRef>
+    <RimWorldRef Condition="'$(RimWorldVersion)' == '1.7'">1.7.5041</RimWorldRef>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Krafs.Rimworld.Ref" Version="$(RimWorldRef)" ExcludeAssets="runtime" />
+    <ProjectReference Include="../../core/RainbowAnalytics.Mods.csproj" />
+    <Compile Remove="obj/**" />
+    <InternalsVisibleTo Include="RainbowAnalytics.RimWorld.Tests" />
+  </ItemGroup>
+</Project>
