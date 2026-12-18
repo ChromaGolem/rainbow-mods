@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end test of the Rainbow Analytics mod's reporter against the Rails collector in ChromaGolem/rainbow-analytics:
 #   RAINBOW_APP_DIR=../rainbow-analytics native-uploader/tests/e2e.sh
-# Needs Go and a test database (DATABASE_URL, RAILS_ENV=test). Builds the reporter, makes three mods
-# (Skyrim, Fallout 4, Cyberpunk 2077), lays out a fake PC (Documents, Steam library, game folders,
+# Needs Go and a test database (DATABASE_URL, RAILS_ENV=test). Builds the reporter, makes a mod per game
+# (Skyrim, Fallout 4, Cyberpunk 2077; New Vegas and Starfield once the app has those host games), lays out a fake PC (Documents, Steam library, game folders,
 # Mod Organizer 2 instance, REDengine ReportQueue) holding one crash per game, runs the reporter
 # set to send, sends a test crash, checks what was stored, then deletes the studio it made.
 set -euo pipefail
@@ -20,7 +20,7 @@ if [ "$keys" = skip ]; then
   echo "This app has no mod keys yet (server foundations for mods not merged): skipping the e2e test."
   exit 0
 fi
-read -r skyrim_key fallout_key cyberpunk_key <<<"$keys"
+read -r skyrim_key fallout_key cyberpunk_key newvegas_key starfield_key <<<"$keys"
 
 work=$(mktemp -d)
 bin="$work/RainbowCrashReporter"
@@ -80,7 +80,43 @@ cp "$uploader/testdata/skyrim/crash-2026-12-18-20-15-03.log" "$docs/My Games/Sky
 wait "$game_pid"
 wait "$session"
 
+expected=3
+# New Vegas the way players get it (an x86 game, Crash Logger rewriting CrashLogger.log every launch):
+# the NVSE plugin starts the reporter, the game crashes, the reporter reads CrashLogger.log
+if [ "${newvegas_key:--}" != - ]; then
+  newvegas="$games/Fallout New Vegas"
+  mkdir -p "$newvegas/Data/Rainbow"
+  touch "$newvegas/FalloutNV.exe"
+  cat >"$newvegas/Data/Rainbow/wasteland-fixes.json" <<JSON
+{ "rainbow": 1, "id": "wasteland-fixes", "name": "Wasteland Fixes", "version": "1.3.0", "key": "$newvegas_key", "dlls": ["WastelandFixes.dll"], "plugins": ["Wasteland Fixes.esp"] }
+JSON
+  echo "Lucky Gecko version 5.17 at $(date '+%Y-%m-%d %H:%M:%S')" >"$newvegas/CrashLogger.log"
+  sleep 3 &
+  game_pid=$!
+  "$bin" game-session --game-exe "$newvegas/FalloutNV.exe" --pid "$game_pid" --ini "$work/RainbowAnalytics.ini" &
+  session=$!
+  cp "$uploader/testdata/falloutnv/CrashLogger.log" "$newvegas/CrashLogger.log"
+  wait "$game_pid"
+  wait "$session"
+  expected=$((expected + 1))
+fi
+# Starfield: a Trainwreck log found by a plain scan
+if [ "${starfield_key:--}" != - ]; then
+  starfield="$games/Starfield"
+  mkdir -p "$starfield/Data/Rainbow" "$docs/My Games/Starfield/SFSE/Crashlogs"
+  touch "$starfield/Starfield.exe"
+  cat >"$starfield/Data/Rainbow/better-ship-parts.json" <<JSON
+{ "rainbow": 1, "id": "better-ship-parts", "version": "0.6.1", "key": "$starfield_key", "dlls": ["BetterShipParts.dll"] }
+JSON
+  log="$docs/My Games/Starfield/SFSE/Crashlogs/$(date +%Y-%m-%d-%H-%M-%S).log"
+  cp "$uploader/testdata/starfield/2026-12-18-20-15-03.log" "$log"
+  touch -d '5 minutes ago' "$log"
+  "$bin" settings game-dir starfield "$starfield" >/dev/null
+  "$bin" scan --gui
+  expected=$((expected + 1))
+fi
+
 "$bin" test frostfall-tweaks
-grep -c . "$work/state/sent.log" | grep -qx 3 || { echo "sent.log should list 3 reports"; cat "$work/state/sent.log"; exit 1; }
+grep -c . "$work/state/sent.log" | grep -qx "$expected" || { echo "sent.log should list $expected reports"; cat "$work/state/sent.log"; exit 1; }
 
 bin/rails runner "$uploader"/tests/e2e/e2e_check.rb

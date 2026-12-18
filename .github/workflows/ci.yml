@@ -440,9 +440,9 @@ jobs:
             java/hytale/build/libs/*.jar
 
   native_crash_reporter:
-    # The Rainbow Analytics mod for Skyrim / Fallout 4 / Cyberpunk 2077: unit tests, the reporter and
-    # the SKSE / F4SE / RED4ext plugins built for Windows, the three mod zips, then real crashes for
-    # all three games through the collector.
+    # The Rainbow Analytics mod for Bethesda games and Cyberpunk 2077: unit tests, the reporter and the
+    # SKSE / F4SE / SFSE / NVSE / FOSE / OBSE / OBSE64 / RED4ext plugins (x64 and x86) built for
+    # Windows, the nine mod zips, then real crashes through the collector.
     runs-on: ubuntu-24.04
     services:
       postgres:
@@ -461,7 +461,7 @@ jobs:
 
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y gcc-mingw-w64-x86-64 zip
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 zip
 
       - uses: actions/checkout@v7
 
@@ -519,7 +519,8 @@ jobs:
 
   native_crash_reporter_windows:
     # On Windows: the unit tests (file name case, drive letters, registry and process code), and each
-    # plugin DLL loaded the way SKSE, F4SE and RED4ext load it, starting the reporter beside it
+    # plugin DLL loaded the way its script extender (or RED4ext) loads it, starting the reporter beside
+    # it; the x86 plugins (Skyrim LE, New Vegas, Fallout 3, Oblivion) by a 32-bit harness
     needs: native_crash_reporter
     runs-on: windows-2025
     defaults:
@@ -552,8 +553,12 @@ jobs:
         shell: pwsh
         run: |
           $t = "${{ runner.temp }}/plugin-test"
-          foreach ($l in "skse", "f4se", "red4ext") {
+          foreach ($l in "skse", "f4se", "sfse", "obse64", "red4ext") {
             & "$t/harness.exe" $l "$t/$l/RainbowAnalytics.dll"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          foreach ($l in "skse32", "nvse", "fose", "obse") {
+            & "$t/harness32.exe" ($l -replace "32$", "") "$t/$l/RainbowAnalytics.dll"
             if ($LASTEXITCODE -ne 0) { exit 1 }
           }
 

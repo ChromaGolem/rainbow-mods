@@ -24,7 +24,7 @@ library follows, and the wire protocol, are in [docs/contract.md](docs/contract.
 | [`java/`](java/README.md) | Java | Fabric and NeoForge (Minecraft), Hytale (beta) | Modrinth, CurseForge |
 | [`lua/`](lua/README.md) | Lua | Steamodded (Balatro), Garry's Mod, Cyber Engine Tweaks (Cyberpunk 2077) | Thunderstore, Steam Workshop, Nexus Mods |
 | [`python/`](python/README.md) | Python | The Sims 4 script mods (`.ts4script`), with its own TLS 1.3 client (the game's Python has no `ssl`) | CurseForge, Nexus Mods |
-| [`native-uploader/`](native-uploader/README.md) | Go + C | SKSE (Skyrim), F4SE (Fallout 4), RED4ext (Cyberpunk 2077) crash reporting | Nexus Mods |
+| [`native-uploader/`](native-uploader/README.md) | Go + C | Crash reporting through SKSE (Skyrim SE/LE), F4SE (Fallout 4), SFSE (Starfield), NVSE (New Vegas), FOSE (Fallout 3), xOBSE/OBSE64 (Oblivion, Remastered), RED4ext (Cyberpunk 2077) | Nexus Mods |
 
 Each folder has its own README (for mod authors and for players), CHANGELOG, and the store
 listing text (`LISTING.md`, or `lua/listings/LISTINGS.md`). None of these libraries has been run
@@ -44,7 +44,7 @@ dotnet/                    C# mod core (core/), BepInEx (bepinex/), MelonLoader 
 java/                      Gradle build: core/, fabric/, neoforge/, hytale/
 lua/                       core/rainbow_core.lua copied into steamodded/, gmod/, cet/ by build.sh
 python/                    The Sims 4 library (src/rainbow_analytics), tools/build.py -> .ts4script
-native-uploader/           RainbowCrashReporter (Go) + the SKSE/F4SE/RED4ext plugin (C)
+native-uploader/           RainbowCrashReporter (Go) + the script extender / RED4ext plugin (C)
 .github/workflows/         CI and one release workflow per stack
 ```
 

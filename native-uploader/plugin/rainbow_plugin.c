@@ -1,10 +1,16 @@
 /*
  * Rainbow Analytics: the game plugin players get when a mod they install
- * lists Rainbow Analytics as a requirement. One source, three builds:
+ * lists Rainbow Analytics as a requirement. One source, one build per loader:
  *
- *   -DRAINBOW_SKSE     Skyrim SE / AE / VR      Data/SKSE/Plugins/RainbowAnalytics.dll
- *   -DRAINBOW_F4SE     Fallout 4 OG / NG / VR   Data/F4SE/Plugins/RainbowAnalytics.dll
- *   -DRAINBOW_RED4EXT  Cyberpunk 2077           red4ext/plugins/RainbowAnalytics/RainbowAnalytics.dll
+ *   -DRAINBOW_SKSE     Skyrim SE / AE / VR (x64)      Data/SKSE/Plugins/RainbowAnalytics.dll
+ *                      Skyrim LE (x86, same define)   Data/SKSE/Plugins/RainbowAnalytics.dll
+ *   -DRAINBOW_F4SE     Fallout 4 OG / NG / VR (x64)   Data/F4SE/Plugins/RainbowAnalytics.dll
+ *   -DRAINBOW_SFSE     Starfield (x64)                Data/SFSE/Plugins/RainbowAnalytics.dll
+ *   -DRAINBOW_NVSE     Fallout: New Vegas (x86)       Data/NVSE/Plugins/RainbowAnalytics.dll
+ *   -DRAINBOW_FOSE     Fallout 3 (x86)                Data/FOSE/Plugins/RainbowAnalytics.dll
+ *   -DRAINBOW_OBSE     Oblivion (x86, xOBSE)          Data/OBSE/Plugins/RainbowAnalytics.dll
+ *   -DRAINBOW_OBSE64   Oblivion Remastered (x64)      OblivionRemastered/Binaries/Win64/OBSE/Plugins/RainbowAnalytics.dll
+ *   -DRAINBOW_RED4EXT  Cyberpunk 2077 (x64)           red4ext/plugins/RainbowAnalytics/RainbowAnalytics.dll
  *
  * All it does is start RainbowCrashReporter.exe (shipped beside it) as a
  * separate, windowless process when the game starts, passing the game's pid.
@@ -12,10 +18,12 @@
  * session left (see cmd/RainbowCrashReporter, game-session). Nothing runs
  * inside the game: no hooks, no game addresses or structures, no threads, so
  * it works on every game version and can't slow down or crash the game, or
- * get in the way of Crash Logger / Buffout 4.
+ * get in the way of the game's crash logger.
  *
  * Plain C against the loaders' documented plugin ABIs (no CommonLib or
- * RED4ext.SDK needed); builds with MinGW-w64 or MSVC.
+ * RED4ext.SDK needed); builds with MinGW-w64 (x86_64 or i686) or MSVC. The
+ * x86 builds start the same 64-bit reporter: every PC that runs these games
+ * today runs 64-bit Windows.
  */
 #include <windows.h>
 #include <stdint.h>
@@ -24,7 +32,7 @@
 
 #define RAINBOW_PLUGIN_NAME "RainbowAnalytics"
 #define RAINBOW_VERSION_MAJOR 0
-#define RAINBOW_VERSION_MINOR 1
+#define RAINBOW_VERSION_MINOR 2
 #define RAINBOW_VERSION_PATCH 0
 
 #define EXPORT __declspec(dllexport)
@@ -60,7 +68,7 @@ static void start_reporter(void)
 	/* red4ext/plugins/RainbowAnalytics/{RainbowAnalytics.dll, RainbowAnalytics.ini, RainbowCrashReporter.exe} */
 	wsprintfW(exe, L"%sRainbowCrashReporter.exe", folder);
 #else
-	/* SKSE|F4SE/Plugins/{RainbowAnalytics.dll, RainbowAnalytics.ini, RainbowAnalytics/RainbowCrashReporter.exe} */
+	/* <SE>/Plugins/{RainbowAnalytics.dll, RainbowAnalytics.ini, RainbowAnalytics/RainbowCrashReporter.exe} */
 	wsprintfW(exe, L"%sRainbowAnalytics\\RainbowCrashReporter.exe", folder);
 #endif
 	wsprintfW(ini, L"%sRainbowAnalytics.ini", folder);
@@ -80,8 +88,9 @@ static void start_reporter(void)
 	}
 }
 
-#if defined(RAINBOW_SKSE) || defined(RAINBOW_F4SE)
-/* ---- SKSE64 / F4SE (ianpatt's PluginAPI.h) ---------------------------------------------------- */
+#if defined(RAINBOW_SKSE) || defined(RAINBOW_F4SE) || defined(RAINBOW_SFSE) || defined(RAINBOW_NVSE) || \
+	defined(RAINBOW_FOSE) || defined(RAINBOW_OBSE) || defined(RAINBOW_OBSE64)
+/* ---- ianpatt's script extenders (PluginAPI.h of SKSE, F4SE, SFSE, xNVSE, FOSE, xOBSE, OBSE64) ---- */
 
 typedef struct {
 	uint32_t infoVersion;
@@ -89,7 +98,7 @@ typedef struct {
 	uint32_t version;
 } PluginInfo;
 
-/* The leading fields of SKSEInterface / F4SEInterface (identical layout) */
+/* The leading fields every one of their interfaces shares, except SFSE's (no editor fields) */
 typedef struct {
 	uint32_t seVersion;
 	uint32_t runtimeVersion;
@@ -99,8 +108,61 @@ typedef struct {
 
 #define PACKED_VERSION ((RAINBOW_VERSION_MAJOR << 24) | (RAINBOW_VERSION_MINOR << 16) | (RAINBOW_VERSION_PATCH << 4))
 
+/* The newer loaders (Fallout 4 NG, Starfield, Oblivion Remastered) read exported version data instead of
+ * calling Query; F4SE and OBSE64 share one layout, SFSE's lacks the reserved tail */
+typedef struct {
+	uint32_t dataVersion;
+	uint32_t pluginVersion;
+	char name[256];
+	char author[256];
+	uint32_t addressIndependence;
+	uint32_t structureIndependence;
+	uint32_t compatibleVersions[16];
+	uint32_t seVersionRequired;
+	uint32_t reservedNonBreaking;
+	uint32_t reservedBreaking;
+#if !defined(RAINBOW_SFSE)
+	uint8_t reserved[512];
+#endif
+} NewPluginVersionData;
+
+#if defined(RAINBOW_SFSE)
+_Static_assert(sizeof(NewPluginVersionData) == 604, "SFSEPluginVersionData layout");
+#else
+_Static_assert(sizeof(NewPluginVersionData) == 1116, "F4SEPluginVersionData / OBSEPluginVersionData layout");
+#endif
+
+#if defined(RAINBOW_SFSE)
+#define RESERVED_TAIL
+#else
+#define RESERVED_TAIL , { 0 }
+#endif
+#define NEW_VERSION_DATA(name) \
+	EXPORT NewPluginVersionData name = { \
+		1, PACKED_VERSION, RAINBOW_PLUGIN_NAME, "Chroma Golem", \
+		1 << 0, /* kAddressIndependence_Signatures: no hardcoded addresses (we use none) */ \
+		1 << 0, /* kStructureIndependence_NoStructs: no game structures at all */ \
+		{ 0 }, 0, 0, 0 RESERVED_TAIL \
+	}
+
+/* Query + Load, for the loaders that call them (all but SFSE and OBSE64) */
+#define QUERY_AND_LOAD(prefix) \
+	EXPORT bool prefix##Plugin_Query(const ScriptExtenderInterface *se, PluginInfo *info) \
+	{ \
+		info->infoVersion = 1; \
+		info->name = RAINBOW_PLUGIN_NAME; \
+		info->version = PACKED_VERSION; \
+		return !se->isEditor; \
+	} \
+	EXPORT bool prefix##Plugin_Load(const ScriptExtenderInterface *se) \
+	{ \
+		if (!se->isEditor) \
+			start_reporter(); \
+		return true; \
+	}
+
 #if defined(RAINBOW_SKSE)
-/* Skyrim AE (1.6.x) reads this instead of calling Query */
+/* Skyrim AE (1.6.x) reads this instead of calling Query; Skyrim SE 1.5.97, VR and LE call Query, then Load */
 typedef struct {
 	uint32_t dataVersion;
 	uint32_t pluginVersion;
@@ -121,62 +183,39 @@ EXPORT SKSEPluginVersionData SKSEPlugin_Version = {
 	1 << 1, /* kVersionIndependent_Signatures: no hardcoded addresses (we use none) */
 	{ 0 }, 0
 };
+QUERY_AND_LOAD(SKSE)
 
-/* Skyrim SE 1.5.97 and Skyrim VR call Query, then Load */
-EXPORT bool SKSEPlugin_Query(const ScriptExtenderInterface *skse, PluginInfo *info)
+#elif defined(RAINBOW_F4SE)
+/* Fallout 4 NG / AE (1.10.980+) reads the version data; 1.10.163 and VR call Query, then Load */
+NEW_VERSION_DATA(F4SEPlugin_Version);
+QUERY_AND_LOAD(F4SE)
+
+#elif defined(RAINBOW_SFSE)
+/* Starfield: version data, then Load (SFSE has no Query and no editor) */
+NEW_VERSION_DATA(SFSEPlugin_Version);
+EXPORT bool SFSEPlugin_Load(const void *sfse)
 {
-	info->infoVersion = 1;
-	info->name = RAINBOW_PLUGIN_NAME;
-	info->version = PACKED_VERSION;
-	return !skse->isEditor;
+	(void)sfse;
+	start_reporter();
+	return true;
 }
 
-EXPORT bool SKSEPlugin_Load(const ScriptExtenderInterface *skse)
+#elif defined(RAINBOW_OBSE64)
+/* Oblivion Remastered: version data, then Load */
+NEW_VERSION_DATA(OBSEPlugin_Version);
+EXPORT bool OBSEPlugin_Load(const ScriptExtenderInterface *obse)
 {
-	if (!skse->isEditor)
+	if (!obse->isEditor)
 		start_reporter();
 	return true;
 }
-#else
-/* Fallout 4 NG / AE (1.10.980+) reads this instead of calling Query */
-typedef struct {
-	uint32_t dataVersion;
-	uint32_t pluginVersion;
-	char name[256];
-	char author[256];
-	uint32_t addressIndependence;
-	uint32_t structureIndependence;
-	uint32_t compatibleVersions[16];
-	uint32_t seVersionRequired;
-	uint32_t reservedNonBreaking;
-	uint32_t reservedBreaking;
-	uint8_t reserved[512];
-} F4SEPluginVersionData;
 
-_Static_assert(sizeof(F4SEPluginVersionData) == 1116, "F4SEPluginVersionData layout");
-
-EXPORT F4SEPluginVersionData F4SEPlugin_Version = {
-	1, PACKED_VERSION, RAINBOW_PLUGIN_NAME, "Chroma Golem",
-	1 << 0, /* kAddressIndependence_Signatures: no hardcoded addresses */
-	1 << 0, /* kStructureIndependence_NoStructs */
-	{ 0 }, 0, 0, 0, { 0 }
-};
-
-/* Fallout 4 1.10.163 and Fallout 4 VR call Query, then Load */
-EXPORT bool F4SEPlugin_Query(const ScriptExtenderInterface *f4se, PluginInfo *info)
-{
-	info->infoVersion = 1;
-	info->name = RAINBOW_PLUGIN_NAME;
-	info->version = PACKED_VERSION;
-	return !f4se->isEditor;
-}
-
-EXPORT bool F4SEPlugin_Load(const ScriptExtenderInterface *f4se)
-{
-	if (!f4se->isEditor)
-		start_reporter();
-	return true;
-}
+#elif defined(RAINBOW_NVSE)
+QUERY_AND_LOAD(NVSE)
+#elif defined(RAINBOW_FOSE)
+QUERY_AND_LOAD(FOSE)
+#elif defined(RAINBOW_OBSE)
+QUERY_AND_LOAD(OBSE)
 #endif
 
 #elif defined(RAINBOW_RED4EXT)
@@ -236,7 +275,7 @@ EXPORT bool Main(void *handle, uint8_t reason, const void *sdk)
 	return true;
 }
 #else
-#error "Build with -DRAINBOW_SKSE, -DRAINBOW_F4SE or -DRAINBOW_RED4EXT"
+#error "Build with -DRAINBOW_SKSE, _F4SE, _SFSE, _NVSE, _FOSE, _OBSE, _OBSE64 or _RED4EXT"
 #endif
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)

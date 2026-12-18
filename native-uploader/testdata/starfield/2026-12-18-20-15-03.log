@@ -1,0 +1,37 @@
+Starfield v1.15.222
+trainwreck v1.4.0
+
+Unhandled exception "EXCEPTION_ACCESS_VIOLATION" at 0x7FFB3C011A20 BetterShipParts.dll+0011A20	mov rax, [rcx+0x18]
+
+SYSTEM SPECS:
+	OS: Microsoft Windows 11 Pro v10.0.26100
+	CPU: AuthenticAMD AMD Ryzen 7 5700G with Radeon Graphics
+	GPU #1: AMD Navi 22 [Radeon RX 6700 XT]
+	PHYSICAL MEMORY: 14.80 GiB/15.40 GiB
+
+PROBABLE CALL STACK:
+	[ 0] 0x7FFB3C011A20 BetterShipParts.dll+0011A20
+	[ 1] 0x7FF780A65BFA Starfield.exe+17C5BFA
+	[ 2] 0x7FF7809F1234 Starfield.exe+1751234
+	[ 3] 0x7FFD25E5257D KERNEL32.DLL+001257D
+	[ 4] 0x7FFD2800AF28    ntdll.dll+005AF28
+
+REGISTERS:
+	RAX 0x0                (size_t) [0]
+	RCX 0x23C10A8F000      (void*)
+	RDX 0x7FFB3C010000     (void* -> BetterShipParts.dll+0010000	push rbx)
+
+STACK:
+	[RSP+0  ] 0x23C10A8F000      (void*)
+	[RSP+8  ] 0x7FFB3C012200     (void* -> BetterShipParts.dll+0012200	call [rax+0x08])
+	[RSP+10 ] 0x7FF780A65BFA     (void* -> Starfield.exe+17C5BFA	test al, al)
+
+MODULES:
+	Starfield.exe                                    0x7FF77F2A0000
+	BetterShipParts.dll                              0x7FFB3C000000
+	sfse_1_15_222.dll                                0x7FFB30000000
+
+SCRIPT EXTENDER PLUGINS:
+	trainwreck.dll v1.4.0
+	StarfieldEngineFixes.dll v14.3
+	BetterShipParts.dll v0.6.1

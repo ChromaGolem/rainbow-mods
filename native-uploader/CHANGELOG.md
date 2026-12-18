@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0
+
+- New games, each a normal requirement mod like the others: Starfield (SFSE plugin, reads Trainwreck
+  logs), Skyrim LE (x86 SKSE plugin, reads Crash Log), Fallout: New Vegas (x86 NVSE plugin), Fallout 3
+  (x86 FOSE plugin) and Oblivion (x86 xOBSE plugin), all three reading Cobb's Crash Logger forks
+  (Yvile's Crash Logger, FO3 Crash Logger, Crash Logger Improved), and Oblivion Remastered (OBSE64
+  plugin, reads Unreal Engine crash dumps). Nine zips per release.
+- Crash Logger 1.20's merged "CALL STACK ([P]robable / [S]tack scan)" section is read.
+- CrashLogger.log, rewritten every launch, is read once per crash; clean sessions and the copies in
+  `Crash Logs` aren't sent.
+- The game-session path finds the game folder when the exe is below it (Cyberpunk's `bin\x64`,
+  Oblivion Remastered's `Binaries\Win64`).
+
 ## 0.1.0
 
 First release.

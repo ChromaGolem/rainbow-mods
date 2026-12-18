@@ -1,0 +1,28 @@
+Crash Log, version 4
+Code: 0xc0000005.
+Address: FrostfallClassic.dll+0x00004a10.
+Memory at <unknown>+0x00000028 could not be read.
+
+Loaded modules:
+
+BaseAddress EndAddress FileName
+0x00400000 0x01e5e000 C:\Games\Skyrim\TESV.exe
+0x0a000000 0x0a080000 C:\Games\Skyrim\skse_1_9_32.dll
+0x0b000000 0x0b040000 C:\Games\Skyrim\Data\SKSE\Plugins\FrostfallClassic.dll
+0x0c000000 0x0c020000 C:\Games\Skyrim\Data\SKSE\Plugins\crash_log.dll
+
+Stack trace:
+
+Frame: 0, FP: FrostfallClassic.dll+0x00004a10
+Param 0: 0x00000000 (null)
+Param 1: TESV.exe+0x00f0a1c4 (void*)
+Param 2: 0x1f2e3d4c (void*)
+Param 3: 0x00000000 (null)
+RET: TESV.exe+0x0089b672
+
+Frame: 1, FP: TESV.exe+0x0089b672
+Param 0: FrostfallClassic.dll+0x00005000 (void*)
+Param 1: 0x00000000 (null)
+Param 2: 0x00000000 (null)
+Param 3: 0x00000000 (null)
+RET: TESV.exe+0x00442210

@@ -12,29 +12,33 @@ import (
 	"time"
 )
 
-// Crash Logger SSE/AE/VR (Skyrim) and Buffout 4 (Fallout 4) write the same
-// kind of log: a header naming the game and logger, the exception, a probable
-// call stack, registers, a stack dump, then the loaded modules, script
-// extender plugins and load order.
+// Crash Logger SSE/AE/VR (Skyrim), Buffout 4 (Fallout 4) and Trainwreck
+// (Starfield, which the other two grew out of) write the same kind of log: a
+// header naming the game and logger, the exception, a probable call stack,
+// registers, a stack dump, then the loaded modules, script extender plugins
+// and (except Trainwreck) the load order. Crash Logger 1.20+ merges the call
+// stack and stack scan into "CALL STACK ([P]robable / [S]tack scan)".
 
 var (
-	gameLine      = regexp.MustCompile(`^(Skyrim SSE|Skyrim VR|Skyrim|Fallout 4 VR|Fallout 4)\s+v(\S+)`)
+	gameLine      = regexp.MustCompile(`^(Skyrim SSE|Skyrim VR|Skyrim|Fallout 4 VR|Fallout 4|Starfield)\s+v(\S+)`)
 	loggerLine    = regexp.MustCompile(`^(.+?)\s+v(\d[\w.\-]*)`)
 	exceptionLine = regexp.MustCompile(`^Unhandled exception "([^"]+)" at 0x[0-9A-Fa-f]+(?:\s+([^\s()][^()\t]*?)\+([0-9A-Fa-f]+))?(?:\s|$)`)
-	callLine      = regexp.MustCompile(`^\s*\[\s*\d+\]\s+0x[0-9A-Fa-f]+\s+([^\s()][^()\t]*?)\+([0-9A-Fa-f]+)(?:\s+->\s+(\S+))?`)
+	callLine      = regexp.MustCompile(`^\s*\[\s*\d+\](?:\s*\[([PS])\])?\s+0x[0-9A-Fa-f]+\s+([^\s()][^()\t]*?)\+([0-9A-Fa-f]+)(?:\s+->\s+(\S+))?`)
 	pointerLine   = regexp.MustCompile(`\(void\* -> ([^\s()][^()\t]*?)\+([0-9A-Fa-f]+)`)
+	moduleOffset  = regexp.MustCompile(`(?i)([^\s()"'\\/|]+\.(?:exe|dll))\+(?:0x)?([0-9A-F]+)\b`)
 	fileRef       = regexp.MustCompile(`File: "([^"]+)"`)
 	modifiedBy    = regexp.MustCompile(`Modified by: (.+)$`)
 	pluginName    = regexp.MustCompile(`(?i)[^\\/:"<>|*?]+?\.(?:esp|esm|esl)\b`)
 	loadOrderLine = regexp.MustCompile(`^\s*\[[0-9A-Fa-f: ]+\]\s+(.+?)\s*$`)
-	dllLine       = regexp.MustCompile(`^\s+(\S.*?\.dll)(?:\s+v(\S+))?\s*$`)
+	dllLine       = regexp.MustCompile(`^\s+(\S.*?)(?:\s+v(\d\S*))?\s*$`)
 	fileTime      = regexp.MustCompile(`(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-(\d{2})`)
 )
 
-// ErrNotACrashLog is returned for files that aren't a Crash Logger or Buffout 4 log.
-var ErrNotACrashLog = errors.New("not a Crash Logger or Buffout 4 log")
+// ErrNotACrashLog is returned for files that aren't a crash log the reporter
+// reads, or a crash logger's file from a session that didn't crash.
+var ErrNotACrashLog = errors.New("not a crash log")
 
-// ParseCrashLog reads a Crash Logger SSE/AE/VR or Buffout 4 log.
+// ParseCrashLog reads a Crash Logger SSE/AE/VR, Buffout 4 or Trainwreck log.
 func ParseCrashLog(path string, content []byte) (*Report, error) {
 	sum := sha256.Sum256(content)
 	r := &Report{File: path, Fingerprint: hex.EncodeToString(sum[:8])}
@@ -84,6 +88,10 @@ func ParseCrashLog(path string, content []byte) (*Report, error) {
 		}
 
 		// Section headers are unindented "NAME:" lines
+		if line == trimmed && strings.HasPrefix(trimmed, "CALL STACK (") && strings.HasSuffix(trimmed, ":") {
+			section = "PROBABLE CALL STACK" // Crash Logger 1.20+: [P]robable and [S]tack scan lines together
+			continue
+		}
 		if line == trimmed && strings.HasSuffix(trimmed, ":") && strings.ToUpper(trimmed) == trimmed {
 			section = strings.TrimSuffix(trimmed, ":")
 			continue
@@ -98,16 +106,24 @@ func ParseCrashLog(path string, content []byte) (*Report, error) {
 			}
 		case section == "PROBABLE CALL STACK":
 			if m := callLine.FindStringSubmatch(line); m != nil {
-				r.CallStack = append(r.CallStack, Frame{Module: m[1], Offset: hexNumber(m[2]), Function: m[3]})
+				f := Frame{Module: m[2], Offset: hexNumber(m[3]), Function: m[4]}
+				if m[1] == "S" {
+					f.Function = ""
+					r.Stack = append(r.Stack, f)
+				} else {
+					r.CallStack = append(r.CallStack, f)
+				}
 			}
 		case section == "REGISTERS" || section == "STACK" || section == "POSSIBLE RELEVANT OBJECTS":
 			if section == "STACK" {
 				if m := pointerLine.FindStringSubmatch(line); m != nil {
 					r.Stack = append(r.Stack, Frame{Module: m[1], Offset: hexNumber(m[2])})
+				} else if m := moduleOffset.FindStringSubmatch(line); m != nil {
+					r.Stack = append(r.Stack, Frame{Module: m[1], Offset: hexNumber(m[2])})
 				}
 			}
 			r.addPluginRefs(line)
-		case strings.HasSuffix(section, "SE PLUGINS"): // SKSE PLUGINS, F4SE PLUGINS
+		case strings.HasSuffix(section, "SE PLUGINS") || section == "SCRIPT EXTENDER PLUGINS": // SKSE / F4SE PLUGINS, Trainwreck's
 			if m := dllLine.FindStringSubmatch(line); m != nil {
 				r.NativePlugins = append(r.NativePlugins, LoadedFile{Name: m[1], Version: m[2]})
 			}
@@ -171,6 +187,8 @@ func gameKey(name string) (string, string) {
 		return "skyrimse", "skse"
 	case "Fallout 4 VR":
 		return "fallout4vr", "f4se"
+	case "Starfield":
+		return "starfield", "sfse"
 	default:
 		return "fallout4", "f4se"
 	}

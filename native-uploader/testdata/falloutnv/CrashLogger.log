@@ -1,0 +1,48 @@
+Dashing Deathclaw version 5.17 at 2026-12-18 20:15:03
+If this file is empty, then your game didn't crash or something went so wrong even crash logger was useless! :snig:
+Topmost stack module is NOT ALWAYS the crash reason! Exercise caution when speculating!
+
+When asking for help, please send the whole log file!
+
+
+Exception: EXCEPTION_ACCESS_VIOLATION (C0000005)
+
+Thread: Main Thread
+
+Calltrace:
+     ebp     |                 Address                  |                 Function                  |  Source
+  0x0012F7A8 |               WastelandFixes (0x10012A40) | WastelandFixes::OnFrame+0x20             | 
+  0x0012F7D0 |                    FalloutNV (0x0086E6F5) |                                          | 
+  0x0012F800 |                    FalloutNV (0x0086B3E8) |                                          | 
+  0x0012FF00 |                     KERNEL32 (0x10017F33) | BaseThreadInitThunk+0x13                 | 
+
+Registry:
+ REG |   Value    | DEREFERENCE INFO
+ eax | 0x00000000 |
+ ecx | 0x0A1B2C3D | 0x0A1B2C3D => TESObjectREFR: Doc Mitchell (00104C0C) Plugin: "Wasteland Fixes.esp"
+ edx | 0x0B000400 |
+ esp | 0x0012F790 |
+ eip | 0x0B012A40 |
+
+Stack:
+  # |   Value    | DEREFERENCE INFO
+ 00 | 0x0B013000 |
+ 01 | 0x0086E6F5 |
+ 02 | 0x1C2D3E4F | 0x1C2D3E4F => TESQuest: VMS01 (00104C1F) Plugin: "FalloutNV.esm"
+
+Playtime: 00:42:10
+
+Module bases:
+     Address Range        |    Size    |                 Module                   |       Version        |                 Filepath
+ 0x00400000 - 0x00FDF000 | 11.87 MiB  | FalloutNV                                | 1.4.0.525            | C:/Games/Fallout New Vegas/FalloutNV.exe
+ 0x0B000000 - 0x0B040000 | 256.00 KiB | WastelandFixes                           | 1.3.0.0              | C:/Games/Fallout New Vegas/Data/NVSE/Plugins/WastelandFixes.dll
+ 0x0C000000 - 0x0C200000 | 2.00 MiB   | nvse_1_4                                 | 6.4.4.0              | C:/Games/Fallout New Vegas/nvse_1_4.dll
+ 0x0D000000 - 0x0D400000 | 4.00 MiB   | jip_nvse                                 | 57.5.0.0             | C:/Games/Fallout New Vegas/Data/NVSE/Plugins/jip_nvse.dll
+ 0x75800000 - 0x758F0000 | 960.00 KiB | KERNEL32                                 | 10.0.22621.1         | C:/Windows/SysWOW64/KERNEL32.dll
+
+Mods:
+  #  |  Index  |                                       Mod                                        |                           Author
+ 000 |    00   | FalloutNV.esm                                                                    | 
+ 001 |    01   | DeadMoney.esm                                                                    | 
+ 002 |    02   | Wasteland Fixes.esp                                                              | Someone
+ 003 |  FE000  | Lantern Light.esl                                                                | 

@@ -15,7 +15,7 @@ import (
 )
 
 // Version is this reporter's version.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // SDKVersion is what every event sends as sdk_version.
 const SDKVersion = "rainbow-native-uploader " + Version
@@ -36,7 +36,7 @@ type Mod struct {
 // Context is what the reporter knows about the install, not the crash.
 type Context struct {
 	InstallID   string // random per game install, never derived from the player
-	HostGame    string // the server's mod host key: "skyrim", "fallout-4", "cyberpunk-2077"
+	HostGame    string // the server's mod host key: "skyrim", "fallout-4", "starfield", "fallout-new-vegas", "oblivion", ...
 	Development bool   // the mod author's own machine
 }
 
@@ -184,7 +184,7 @@ func customFields(r *crash.Report, a mods.Attribution) map[string]any {
 		"crash_site":      clip(siteOf(r.Address), 255),
 		"attribution":     string(a.Evidence),
 		"crash_source":    clip(r.Source, 255),
-		"game":            r.Game, // the edition: skyrimse, skyrimvr, fallout4, fallout4vr, cyberpunk2077
+		"game":            r.Game, // the edition: skyrimse, skyrimle, fallout4vr, oblivionremastered, ... (app.Games keys)
 	}
 	if r.GPU != "" {
 		fields["gpu"] = clip(r.GPU, 255)
