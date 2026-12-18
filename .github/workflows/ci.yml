@@ -291,6 +291,78 @@ jobs:
         if: env.APP_TOKEN != ''
         run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" lua/tests/e2e.sh
 
+  python:
+    # The Sims 4 library (python/): unit tests on Python 3.7 (the game's) and 3.13, the TLS 1.3 client
+    # against openssl s_server, the .ts4script build (3.7 bytecode) loaded in a Python with ssl and
+    # hashlib blocked like the game's, then one game session through the collector with the built
+    # archive. None of this runs inside The Sims 4 itself.
+    runs-on: ubuntu-22.04  # setup-python still has 3.7 builds for 22.04
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432
+      APP_TOKEN: ${{ secrets.RAINBOW_APP_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.7 (the game's)
+        id: py37
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.7"
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Unit tests and the built archive
+        run: PYTHON37="${{ steps.py37.outputs.python-path }}" python/tests/run.sh
+
+      - name: Build the player downloads
+        run: python3 python/tools/build.py --python "${{ steps.py37.outputs.python-path }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rainbow-analytics-sims4
+          path: python/dist/
+
+      - name: Check out the collector (ChromaGolem/rainbow-analytics) for the end-to-end test
+        if: env.APP_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          repository: ChromaGolem/rainbow-analytics
+          token: ${{ env.APP_TOKEN }}
+          path: app
+
+      - name: Set up Ruby
+        if: env.APP_TOKEN != ''
+        uses: ruby/setup-ruby@v1
+        with:
+          working-directory: app
+          bundler-cache: true
+
+      - name: Prepare the test database
+        if: env.APP_TOKEN != ''
+        working-directory: app
+        run: |
+          sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips libpq-dev
+          bin/rails db:test:prepare
+
+      - name: End-to-end against the collector
+        if: env.APP_TOKEN != ''
+        run: RAINBOW_APP_DIR="$GITHUB_WORKSPACE/app" PYTHON37="${{ steps.py37.outputs.python-path }}" python/tests/e2e.sh
+
   java:
     # The Java mod core: unit tests and an end-to-end run against the collector, then the Fabric
     # (Minecraft 26.4) and NeoForge (26.1.2) library mods built against the real game with Loom and

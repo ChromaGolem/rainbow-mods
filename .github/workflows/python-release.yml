@@ -1,0 +1,52 @@
+# Releases the Sims 4 library (python). Bump __version__ in python/src/rainbow_analytics/__init__.py
+# and VERSION in python/src/rainbow_analytics/game.py (a test checks they agree) and add a CHANGELOG
+# entry; merging to main tags mods-python-v<version> and attaches the CurseForge and Nexus zips to a
+# GitHub release. Uploading them to CurseForge and Nexus Mods is by hand (python/LISTING.md).
+name: Sims 4 library release
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ python/src/rainbow_analytics/__init__.py ]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python 3.7 (the game's)
+        id: py37
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.7"
+
+      - name: Read the version
+        id: version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' python/src/rainbow_analytics/__init__.py)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/mods-python-v${version}" >/dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        run: python3 python/tools/build.py --python "${{ steps.py37.outputs.python-path }}"
+
+      - name: Tag and attach the downloads to a GitHub release
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="mods-python-v${{ steps.version.outputs.version }}"
+          git tag "$tag"
+          git push origin "$tag"
+          gh release create "$tag" python/dist/*.zip python/dist/rainbow_analytics.ts4script \
+            --title "Rainbow Analytics for The Sims 4 ${{ steps.version.outputs.version }}" \
+            --notes "Library mod for The Sims 4 script mods. CurseForge zip: notice mode. Nexus zip: asks before sending. See python/CHANGELOG.md."
